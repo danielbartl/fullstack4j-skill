@@ -1,0 +1,68 @@
+name: pinned skills
+
+# The marketplace pins every skill maintained elsewhere to a commit. This job reports when one
+# of them moved on, so a pin moves only after someone read what changed:
+# - a skill pinned to a branch (airails, ref main): commits since the pinned sha that touch
+#   its path
+# - a skill pinned to a release tag (v…): a newer release
+# It opens one issue per skill and leaves it alone while that issue is open.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare each pin with its upstream
+        run: |
+          set -euo pipefail
+          jq -c '.plugins[] | select((.source | type) == "object") | select(.source.source == "git-subdir")
+                 | {name, url: .source.url, path: .source.path, ref: .source.ref, sha: .source.sha}' \
+              .claude-plugin/marketplace.json |
+          while read -r pin; do
+            name=$(jq -r .name <<< "$pin")
+            repo=$(jq -r '.url | sub("^https://github.com/"; "") | sub("\\.git$"; "")' <<< "$pin")
+            path=$(jq -r .path <<< "$pin")
+            ref=$(jq -r .ref <<< "$pin")
+            sha=$(jq -r .sha <<< "$pin")
+
+            if [[ "$ref" == v* ]]; then
+              latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null || echo "$ref")
+              [[ "$latest" == "$ref" ]] && { echo "$name: $ref is the latest release"; continue; }
+              title="Pinned skill $name: $latest is out (pinned: $ref)"
+              body="The marketplace pins \`$name\` to $ref. [$latest](https://github.com/$repo/releases/tag/$latest) is out.
+
+          Read its changes to \`$path\`, then move \`ref\` and \`sha\` in \`.claude-plugin/marketplace.json\`, and check that fullstack4j's references still agree with it."
+            else
+              # the commits after the pin, kept where they touched the skill's path
+              since=$(gh api "repos/$repo/compare/$sha...$ref" --jq '.commits[].sha')
+              touched=$(gh api "repos/$repo/commits?sha=$ref&path=$path&per_page=100" \
+                --jq '.[] | "\(.sha) \(.commit.message | split("\n")[0])"')
+              newer=$(awk 'NR == FNR { after[$1]; next } $1 in after' <(echo "$since") <(echo "$touched"))
+              [[ -z "$newer" ]] && { echo "$name: no change to $path since ${sha:0:7}"; continue; }
+              title="Pinned skill $name: $path changed upstream"
+              list=$(awk -v repo="$repo" '{ sha=$1; $1=""; printf "- [%s](https://github.com/%s/commit/%s)%s\n", substr(sha,1,7), repo, sha, $0 }' <<< "$newer")
+              body="The marketplace pins \`$name\` to ${sha:0:7} on \`$ref\` of $repo. These commits changed \`$path\` since:
+
+          $list
+
+          Read them, then move \`sha\` in \`.claude-plugin/marketplace.json\`. fullstack4j specializes this skill: check that SKILL.md and the references still agree with it."
+            fi
+
+            if gh issue list --state open --search "in:title \"Pinned skill $name:\"" --json number --jq 'length' | grep -qv '^0$'; then
+              echo "$name: drifted, and an issue is already open"
+            else
+              gh issue create --title "$title" --body "$body"
+            fi
+          done

@@ -9,15 +9,15 @@
 /// ## Requirements
 /// ### R1: Place an order
 /// - R1.1 — When a customer places an order with at least one line,
-///   the slice shall list it as open.
-/// - R1.2 — If an order has no lines, then the slice shall reject it.
+///   the component shall list it as open.
+/// - R1.2 — If an order has no lines, then the component shall reject it.
 ///
 /// ### R2: Ship an order
-/// - R2.1 — When an open order is shipped, the slice shall no longer
+/// - R2.1 — When an open order is shipped, the component shall no longer
 ///   list it as open.
-/// - R2.2 — When an open order is shipped, the slice shall publish
+/// - R2.2 — When an open order is shipped, the component shall publish
 ///   `OrderShipped`.
-/// - R2.3 — If the order has already shipped, then the slice shall
+/// - R2.3 — If the order has already shipped, then the component shall
 ///   reject the request.
 ///
 /// ## Events

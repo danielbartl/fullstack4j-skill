@@ -3,9 +3,10 @@ package com.acme.shop.ordering;
 import static dev.jbaby.wicket.testkit.locator.Locator.locate;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.acme.shop.ordering.internal.Order;
-import com.acme.shop.ordering.internal.OrderRepository;
-import com.acme.shop.ordering.internal.Orders;
+import com.acme.shop.ordering.boundary.Orders;
+import com.acme.shop.ordering.boundary.OrdersPage;
+import com.acme.shop.ordering.entity.Order;
+import com.acme.shop.ordering.entity.OrderRepository;
 import dev.jbaby.fullstack4j.springboot.test.MongoDbReplicaSetConfiguration;
 import dev.jbaby.wicket.oat.components.OatButton;
 import dev.jbaby.wicket.springboot.test.WicketTest;
@@ -34,7 +35,8 @@ class OrdersPageTests {
     }
 
     @Test
-    void listsOpenOrders(WicketTester tester, WicketTestkit kit) {
+    void listsOpenOrders(WicketTester tester) {
+        var kit = WicketTestkit.of(tester);
         orders.place("ACME", List.of(new Order.Line("Widget", 1)));
 
         tester.startPage(OrdersPage.class);
@@ -47,7 +49,8 @@ class OrdersPageTests {
     }
 
     @Test
-    void shipsAnOrderFromTheList(WicketTester tester, WicketTestkit kit) {
+    void shipsAnOrderFromTheList(WicketTester tester) {
+        var kit = WicketTestkit.of(tester);
         var order = orders.place("ACME", List.of(new Order.Line("Widget", 1)));
         tester.startPage(OrdersPage.class);
 

@@ -1,7 +1,6 @@
-package com.acme.shop.ordering;
+package com.acme.shop.ordering.boundary;
 
-import com.acme.shop.ordering.internal.Order;
-import com.acme.shop.ordering.internal.Orders;
+import com.acme.shop.ordering.entity.Order;
 import dev.jbaby.wicket.oat.Oat;
 import dev.jbaby.wicket.oat.OatVariant;
 import dev.jbaby.wicket.oat.components.OatButton;

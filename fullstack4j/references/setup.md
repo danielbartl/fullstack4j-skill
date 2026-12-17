@@ -3,9 +3,9 @@
 ## Contents
 
 - [Generate the project](#generate-the-project)
-- [JDK 25](#jdk-25)
+- [The JDK](#the-jdk)
 - [The pom](#the-pom)
-- [MongoDB and Testcontainers](#mongodb-and-testcontainers)
+- [The databases in tests and while developing](#the-databases-in-tests-and-while-developing)
 - [The root package](#the-root-package)
 - [First green build](#first-green-build)
 
@@ -20,31 +20,24 @@ curl https://start.fullstack4j.dev/starter.zip -o shop.zip \
 unzip shop.zip
 ```
 
-Or pick the same options at https://start.fullstack4j.dev. Pass the Java version explicitly; the
-generator's default is older than 25. Put the project's own group, name and package in the last
-line; with the ones above, the generated classes are the `ShopApplication` and
-`TestShopApplication` this guide uses. With `fullstack4j`, the generator adds the fullstack4j
-starter and, in test scope, its test starter (see [The pom](#the-pom)). It also generates a
-test application to run the app with (`TestShopApplication` in this guide) and an application
-test, both already using a MongoDB replica set (see
-[MongoDB and Testcontainers](#mongodb-and-testcontainers)). Don't pick Wicket, MongoDB, Spring
-Modulith or Testcontainers as well: the starters bring all four, and the generator ignores them
-next to `fullstack4j`.
+Or pick the same options at https://start.fullstack4j.dev. Pass the Java version explicitly. Put
+the project's own group, name and package in the last line; with the ones above, the generated
+classes are the `ShopApplication` and `TestShopApplication` this guide uses. Don't pick Wicket,
+MongoDB, Spring Modulith or Testcontainers as well: the starters and their add-ons bring them.
 
-## JDK 25
+Then check the pom against [The pom](#the-pom). A generator that still produces the starters 0.7.x
+(a `<version>0.7.…</version>` on `fullstack4j-spring-boot-starter`, no `fullstack4j-dependencies`)
+predates business components and add-ons: update the pom as below before writing any code.
 
-Build and run on **JDK 25**, not newer. Wicket 10.11 creates the proxies behind `@SpringBean`
-with ByteBuddy's reflection-based class injection, which needs `sun.misc.Unsafe`. From Java 26
-on that is switched off by default, so every page with a `@SpringBean` field fails to
-construct, in tests and in the running application alike.
+## The JDK
 
-Check before building:
+Wicket 11 needs **JDK 21 or later**. Check before building:
 
 ```bash
-./mvnw -v              # the JDK Maven uses; must say 25
+./mvnw -v              # the JDK Maven uses; must say 21 or later
 ```
 
-If it doesn't, find a JDK 25 (with SDKMAN under `~/.sdkman/candidates/java/`, on Linux often
+If it doesn't, find a newer JDK (with SDKMAN under `~/.sdkman/candidates/java/`, on Linux often
 under `/usr/lib/jvm/`, on macOS under `/Library/Java/JavaVirtualMachines/`) and set it on the
 command itself. That works in any shell, including one that keeps no state between commands
 (the path below is an example; use the one you found):
@@ -57,25 +50,25 @@ JAVA_HOME=~/.sdkman/candidates/java/25.0.4-tem PATH=~/.sdkman/candidates/java/25
 using SDKMAN, a `.sdkmanrc` with `java=<identifier>` in the project root lets `sdk env` switch
 automatically.
 
-Make the build refuse any other JDK, so a wrong one fails at once with a clear message instead
-of deep inside the page tests:
+Make the build refuse an older JDK, so it fails at once with a clear message instead of in the
+compiler:
 
 ```xml
 <plugin>
-    <!-- Wicket 10.11 can't create its @SpringBean proxies on Java 26+: fail fast instead -->
+    <!-- Wicket 11 needs Java 21: fail fast with a clear message instead of in the compiler -->
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
     <executions>
         <execution>
-            <id>require-jdk-25</id>
+            <id>require-jdk-21</id>
             <goals>
                 <goal>enforce</goal>
             </goals>
             <configuration>
                 <rules>
                     <requireJavaVersion>
-                        <version>[25,26)</version>
-                        <message>Build with JDK 25: Wicket 10.11 can't create its @SpringBean proxies on Java 26 and later.</message>
+                        <version>[21,)</version>
+                        <message>Build with JDK 21 or later: Wicket 11 needs it.</message>
                     </requireJavaVersion>
                 </rules>
             </configuration>
@@ -88,78 +81,92 @@ Spring Boot's parent pom manages the plugin's version.
 
 ## The pom
 
-Check that the pom has the following, and add what's missing:
+The parent is `spring-boot-starter-parent` 4.2.x; the starters 0.8.x are built for Spring Boot
+4.2. Check that the pom has the following, and add what's missing:
 
 ```xml
 <properties>
     <java.version>25</java.version>
 </properties>
+
+<!-- Pins the starters, Spring Modulith, Wicket and the add-ons: nothing below names a version -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>dev.jbaby</groupId>
+            <artifactId>fullstack4j-dependencies</artifactId>
+            <version>0.8.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
+<dependencies>
+    <!-- Wicket with the Wicket Spring Boot Starter, Spring Modulith, and WicketMounts -->
+    <dependency>
+        <groupId>dev.jbaby</groupId>
+        <artifactId>fullstack4j-spring-boot-starter</artifactId>
+    </dependency>
+
+    <!-- Tests: WicketTester and @WicketTest, wicket-testkit, Spring Modulith's test support,
+         Testcontainers, the database configurations and the fullstack4j rules -->
+    <dependency>
+        <groupId>dev.jbaby</groupId>
+        <artifactId>fullstack4j-spring-boot-starter-test</artifactId>
+        <scope>test</scope>
+    </dependency>
+</dependencies>
 ```
 
-```xml
-<!-- Wicket with Wicket Oat, Spring Modulith and MongoDB, at versions that work together -->
-<dependency>
-    <groupId>dev.jbaby</groupId>
-    <artifactId>fullstack4j-spring-boot-starter</artifactId>
-    <version>0.7.0</version>
-</dependency>
+Then **one persistence add-on** and **one UI add-on**, each a few dependencies without a version:
 
-<!-- Tests: WicketTester, wicket-testkit and @WicketTest, Spring Modulith's test support,
-     Testcontainers, MongoDbReplicaSetConfiguration and the fullstack4j rules -->
-<dependency>
-    <groupId>dev.jbaby</groupId>
-    <artifactId>fullstack4j-spring-boot-starter-test</artifactId>
-    <version>0.7.0</version>
-    <scope>test</scope>
-</dependency>
-```
+| Add-on | Add to `dependencies` | Add in test scope |
+|---|---|---|
+| MongoDB | `org.springframework.boot:spring-boot-starter-data-mongodb`, `org.springframework.modulith:spring-modulith-starter-mongodb` | `org.testcontainers:testcontainers-mongodb` |
+| JPA | `org.springframework.boot:spring-boot-starter-data-jpa`, `org.springframework.modulith:spring-modulith-starter-jpa`, a JDBC driver (`org.postgresql:postgresql`), `org.springframework.boot:spring-boot-starter-flyway` with `org.flywaydb:flyway-database-postgresql` | `org.testcontainers:testcontainers-postgresql` |
+| Wicket Oat | `dev.jbaby:wicket-oat-core` | |
+| Shadwick | `dev.jbaby:shadwick` | |
 
-These two are all the stack needs: no version properties and no `dependencyManagement`. The
-parent stays `spring-boot-starter-parent` 4.1.x; the starters 0.7.x are built for Spring Boot 4.1.
+The persistence add-on also brings Spring Modulith's event publication registry, and with it
+`@ApplicationModuleListener`: without one, listeners don't compile.
 
-- `fullstack4j-spring-boot-starter` brings the Wicket Spring Boot Starter, Wicket Oat, Spring
-  Data MongoDB and Spring Modulith with its event publication registry in MongoDB. It keeps all
-  Wicket artifacts on the one version the Wicket starter is built for (Wicket Oat on its own
-  would pull in an older `wicket-extensions`), and picks the Spring Modulith line that goes
-  with Spring Boot 4.1.
-- `fullstack4j-spring-boot-starter-test` brings Wicket's `wicket-tester`, Spring Boot's test
-  starter, `@WicketTest` for page tests with wicket-testkit to find components (see
-  `testing.md`), Spring Modulith's test support with ArchUnit, Testcontainers,
-  `MongoDbReplicaSetConfiguration`, and `Fullstack4jRules`, the architecture rules
-  `ArchitectureTests` runs with Taikai.
+Keep both starters and the BOM on the same version, and give none of the libraries they manage a
+version of its own: a second version can pull a Wicket or Spring Modulith artifact off the one
+the starters were built with.
 
-Keep both starters on the same version, and don't add any of the libraries they bring on its own:
-a second declaration can pull a Wicket or Spring Modulith artifact off the version the starters
-chose.
+A project on the starters 0.7.x moves over like this: import the BOM, drop the versions from both
+starters, and add the MongoDB and Wicket Oat add-ons, which 0.7 brought by itself. Move the parent
+to Spring Boot 4.2, and replace a `[25,26)` JDK check with the one above. The code then moves from
+`internal` to boundary, control and entity (`layout.md`); the fullstack4j rules list every class
+still in the old place.
 
-A project set up before the starters existed lists all of this separately. Replace it with the
-two starters: remove the dependencies on Wicket, Wicket Oat, Spring Modulith, MongoDB and
-Testcontainers and their test starters, the `wicket-extensions` and `spring-modulith-bom`
-entries in `dependencyManagement`, and the `spring-modulith.version` and `wicket.version`
-properties. Then follow the next section for the test configuration.
+## The databases in tests and while developing
 
-## MongoDB and Testcontainers
+Tests and the development run get their database from Docker, through the test starter
+(package `dev.jbaby.fullstack4j.springboot.test`):
 
-Spring Modulith's event publication registry stores UUIDs, and the MongoDB driver refuses to
+- **`MongoDbReplicaSetConfiguration`** starts `mongo:8.0` as a **replica set**. MongoDB only
+  supports transactions on a replica set, and Spring Modulith runs every
+  `@ApplicationModuleListener` in a transaction. To run another image, set
+  `fullstack4j.test.mongodb.image`, or `FULLSTACK4J_TEST_MONGODB_IMAGE` for one machine.
+- **`PostgreSqlConfiguration`** starts `postgres:18`. The schema is yours, created by Flyway as in
+  production; `fullstack4j.test.postgresql.image` (or `FULLSTACK4J_TEST_POSTGRESQL_IMAGE`) runs
+  another image.
+
+Every test that touches the database imports the one for the project's add-on, for example
+`@Import(MongoDbReplicaSetConfiguration.class)` (see `testing.md`). Don't write a container
+configuration of your own; if the project already has one, such as a `TestcontainersConfiguration`
+from an earlier setup, delete it and import the starter's wherever it was imported.
+
+With MongoDB, Spring Modulith's event publication registry stores UUIDs, and the driver refuses to
 write them until the UUID representation is set. The starter sets
 `spring.mongodb.representation.uuid=standard` as a default, so `application.properties` needs
 nothing for it; a value set there still wins. If publishing the first event fails with "The
 uuidRepresentation has not been specified", the starter is missing or something overrides the
-setting. Spring Boot 4 names the property `spring.mongodb.representation.uuid`; the old
-`spring.data.mongodb.uuid-representation` is no longer supported.
+setting.
 
-Tests and the development run get their database from `MongoDbReplicaSetConfiguration`, which the
-test starter brings (package `dev.jbaby.fullstack4j.springboot.test`): `mongo:8.0` in Docker,
-started as a **replica set**. MongoDB only supports transactions on a replica set, and Spring
-Modulith runs every `@ApplicationModuleListener` in a transaction. Every test that touches
-MongoDB imports it with `@Import(MongoDbReplicaSetConfiguration.class)` (see `testing.md`). Don't
-write a test configuration with a MongoDB container of your own; if the project already has one,
-such as a `TestcontainersConfiguration` from an earlier setup, delete it and import
-`MongoDbReplicaSetConfiguration` wherever it was imported. To run another image, set
-`fullstack4j.test.mongodb.image`, or the environment variable `FULLSTACK4J_TEST_MONGODB_IMAGE`
-for one machine.
-
-`TestShopApplication` (generated in the root test package) starts the app on a throwaway MongoDB
+`TestShopApplication` (generated in the root test package) starts the app on a throwaway database
 in Docker:
 
 ```java
@@ -175,8 +182,8 @@ public static void main(String[] args) {
 ```
 
 To have something to click on, add a test-only configuration that places a few records through
-the slices' facades, and pass it to `.with(…)` as well. It lives in test code, so it never ships
-and `verify()` doesn't mind that it uses `internal` types:
+the components' facades, and pass it to `.with(…)` as well. It lives in test code, so it never
+ships and `verify()` doesn't mind which types it uses:
 
 ```java
 /// A few orders for `TestShopApplication`, so the pages have something to show.
@@ -208,14 +215,16 @@ called `sampleData`.
 ## The root package
 
 Create `WicketApplication` and `StartPage` in the base package, and the system doc in its
-`package-info.java` (shapes in `layout.md` and `spec.md`). With no slice yet, the start page is
-a heading and an empty `<nav>`; each slice adds its link later. Give it a test right away
-(`StartPageTests` in `testing.md`). The generated `ShopApplication` stays as it is.
+`package-info.java` (shapes in `layout.md` and `spec.md`). `WicketApplication` installs the UI
+add-on (`WicketOats.install(this)` or `Shadwick.install(this)`) and mounts nothing. With no
+component yet, the start page is a heading and an empty `<nav>`; each component adds its link
+later. Give it a test right away (`StartPageTests` in `testing.md`). The generated
+`ShopApplication` stays as it is.
 
 Copy `assets/ArchitectureTests.java` and `assets/SpecTraceabilityTests.java` into the root test
 package. In `ArchitectureTests`, adjust the `package` line and `ShopApplication.class`;
 `SpecTraceabilityTests` only needs the `package` line. The fullstack4j rules pass on a project
-without slices, so `ArchitectureTests` is green from the first build.
+without components, so `ArchitectureTests` is green from the first build.
 
 ## First green build
 
@@ -224,4 +233,4 @@ without slices, so `ArchitectureTests` is green from the first build.
 ```
 
 Docker must be running for the Testcontainers tests. Once it is green, the project is ready for
-`/fullstack4j new <first slice>`.
+`/fullstack4j new <first component>`, or for `/fullstack4j new` with a capability brief.

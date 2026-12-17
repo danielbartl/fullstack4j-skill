@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Wicket 10.11 can't create its @SpringBean proxies on Java 26+, so pin 25
+      # Wicket 11 runs on Java 21 and later; the example builds on the current LTS
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

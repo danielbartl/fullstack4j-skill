@@ -3,9 +3,10 @@ package com.acme.shop.ordering;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.acme.shop.ordering.internal.Order;
-import com.acme.shop.ordering.internal.OrderRepository;
-import com.acme.shop.ordering.internal.Orders;
+import com.acme.shop.ordering.boundary.Orders;
+import com.acme.shop.ordering.entity.Order;
+import com.acme.shop.ordering.entity.OrderRepository;
+import com.acme.shop.ordering.entity.OrderShipped;
 import dev.jbaby.fullstack4j.springboot.test.MongoDbReplicaSetConfiguration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +18,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.Scenario;
 
 /// Each test starts with the id of the requirement it proves.
-/// The requirements live in this slice's `package-info.java`.
+/// The requirements live in this component's `package-info.java`.
 @ApplicationModuleTest
 @Import(MongoDbReplicaSetConfiguration.class)
 class OrdersTests {

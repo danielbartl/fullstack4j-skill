@@ -1,10 +1,10 @@
 # The spec
 
-Each slice's spec is the `///` Markdown Javadoc (JEP 467, Java 23+) of its base package's
-`package-info.java`:
+Each business component's spec is the `///` Markdown Javadoc (JEP 467, Java 23+) of its base
+package's `package-info.java`, the only file in that package:
 
 ```
-src/main/java/<base package>/<slice>/package-info.java
+src/main/java/<base package>/<component>/package-info.java
 ```
 
 It travels with the code it describes, refactors with it, and renders with `javadoc`. There is no
@@ -16,9 +16,10 @@ separate `specs/` folder and no Markdown copy to keep in sync.
 - [Sections](#sections)
 - [Requirements in EARS](#requirements-in-ears)
 - [Ids](#ids)
-- [Listening slices](#listening-slices)
-- [Direct calls](#direct-calls) (offering and using them)
+- [Listening components](#listening-components)
+- [Calls to control](#calls-to-control) (offering and using them)
 - [The system doc in the root package](#the-system-doc-in-the-root-package)
+- [From briefs to specs](#from-briefs-to-specs)
 - [What the build checks](#what-the-build-checks)
 
 ## A complete spec
@@ -35,15 +36,15 @@ separate `specs/` folder and no Markdown copy to keep in sync.
 /// ## Requirements
 /// ### R1: Place an order
 /// - R1.1 — When a customer places an order with at least one line,
-///   the slice shall list it as open.
-/// - R1.2 — If an order has no lines, then the slice shall reject it.
+///   the component shall list it as open.
+/// - R1.2 — If an order has no lines, then the component shall reject it.
 ///
 /// ### R2: Ship an order
-/// - R2.1 — When an open order is shipped, the slice shall no longer
+/// - R2.1 — When an open order is shipped, the component shall no longer
 ///   list it as open.
-/// - R2.2 — When an open order is shipped, the slice shall publish
+/// - R2.2 — When an open order is shipped, the component shall publish
 ///   `OrderShipped`.
-/// - R2.3 — If the order has already shipped, then the slice shall
+/// - R2.3 — If the order has already shipped, then the component shall
 ///   reject the request.
 ///
 /// ## Events
@@ -66,27 +67,30 @@ import org.springframework.modulith.ApplicationModule;
 
 In this order:
 
-1. **`# Title`** and a `>` line: what the slice is for, in one sentence. If the sentence needs
-   an "and" between two unrelated jobs, it is probably two slices.
-2. **`## Operations`**: what the slice offers, one bullet per operation. Each has a verb-noun id
+1. **`# Title`** and a `>` line: what the component is for, in one sentence. If the sentence
+   needs an "and" between two unrelated jobs, it is probably two components.
+2. **`## Operations`**: what the component offers, one bullet per operation. Each has a verb-noun id
    that says nothing about transport (`place-order`, not `POST /orders` or `onSubmit`), a short
-   description, and the method that carries it out in backticks (`Orders.place`). Every
+   description, and the method that carries it out in backticks: the boundary's facade
+   (`Orders.place`), or the control for an operation other components call (`OrderBook.summary`). Every
    operation is covered by at least one requirement group. Pages are not operations: they are
    one way to reach the operations. The spec says nothing about the UI unless a requirement is
    genuinely about it, so page tests normally carry no requirement id.
 3. **`## Requirements`**: groups `### Rn: <title>`, each with statements `- Rn.m — <EARS
    statement>`. See below.
-4. **`## Events`**: `publishes <Event> (<ids>)` and `listens to <Event> from <slice> (<ids>)`,
+4. **`## Events`**: `publishes <Event> (<ids>)` and `listens to <Event> from <component> (<ids>)`,
    or `publishes nothing` / `listens to nothing`. Write both lines even when one is "nothing",
    so a reader knows the question was considered.
-5. **`## Calls`**, only if the slice calls another slice directly: one line per interface method
+5. **`## Calls`**, only if the component calls another component's control: one line per method
    it uses, with the requirements that need it, for example
-   ``- `OrderSummaries.find` from `ordering` (R3)``. A reader of this one spec then sees
-   everything the slice depends on.
-6. **`## Entities`**: the documents the slice owns, each with a one-line description. Types
-   that live only in code (a value record, an enum) don't need to be listed.
-7. **`## Out of scope`**: what this slice deliberately does not do, naming the slice that does
-   if there is one. This is where most scope arguments end.
+   ``- `OrderBook.summary` from `ordering` (R3)``. A reader of this one spec then sees
+   everything the component depends on.
+6. **`## Entities`**: the documents or JPA entities the component owns, each with a one-line
+   description. Types that live only in code (a value record, an enum) don't need to be listed.
+7. **`## Out of scope`**: what this component deliberately does not do, naming the component
+   that does if there is one. This is where most scope arguments end.
+8. **`## Decisions`**, only when there is one worth keeping: `- D1 — <choice> (not <rejected
+   alternative>, because <reason>)`. It stops the next person from reopening the question.
 
 Below the doc comes the module annotation:
 
@@ -94,25 +98,27 @@ Below the doc comes the module annotation:
 @ApplicationModule(displayName = "Ordering", allowedDependencies = {})
 ```
 
-`allowedDependencies` lists the slices whose base package this slice may use: `{}` for none,
-`"ordering"` to listen to `OrderShipped` or call an interface in `ordering`. Keep it exact.
+`allowedDependencies` lists the named interfaces of other components this one may use: `{}` for
+none, `"ordering :: events"` to listen to `OrderShipped`, `"ordering :: control"` and
+`"ordering :: summaries"` to call `ordering`'s control and read its records. Keep it exact.
 `verify()` then fails on any dependency nobody declared.
 
-A spec says *what* the slice promises, never *how*: no class names beyond the operation's
-method and the entity names, no MongoDB, Wicket or Spring terms, no field-by-field data model.
+A spec says *what* the component promises, never *how*: no class names beyond the operation's
+method and the entity names, no MongoDB, JPA, Wicket or Spring terms, no field-by-field data
+model.
 
 ## Requirements in EARS
 
-Every statement follows one of the six EARS patterns, with "the slice" as the system:
+Every statement follows one of the six EARS patterns, with "the component" as the system:
 
 | Pattern | Template |
 |---|---|
-| Ubiquitous | The slice shall `<response>`. |
-| Event-driven | When `<trigger>`, the slice shall `<response>`. |
-| State-driven | While `<state>`, the slice shall `<response>`. |
-| Unwanted behaviour | If `<trigger>`, then the slice shall `<response>`. |
-| Optional feature | Where `<feature is included>`, the slice shall `<response>`. |
-| Complex | While `<state>`, when `<trigger>`, the slice shall `<response>`. |
+| Ubiquitous | The component shall `<response>`. |
+| Event-driven | When `<trigger>`, the component shall `<response>`. |
+| State-driven | While `<state>`, the component shall `<response>`. |
+| Unwanted behaviour | If `<trigger>`, then the component shall `<response>`. |
+| Optional feature | Where `<feature is included>`, the component shall `<response>`. |
+| Complex | While `<state>`, when `<trigger>`, the component shall `<response>`. |
 
 - Every statement uses **shall**, is mandatory, and has a test. There is no "should" or "may":
   a test either passes or it doesn't. Express optional behaviour with the `Where` pattern.
@@ -124,7 +130,7 @@ Every statement follows one of the six EARS patterns, with "the slice" as the sy
   tested and not traced; it explains the rule to the next reader:
 
   ```java
-  /// - R1.2 — If the shipped order has an invoice already, then the slice
+  /// - R1.2 — If the shipped order has an invoice already, then the component
   ///   shall not raise a second one.
   ///   _(why: events are delivered at least once)_
   ```
@@ -139,9 +145,9 @@ Every statement follows one of the six EARS patterns, with "the slice" as the sy
   A removed statement's id is retired and never reused, because a test or a commit somewhere may
   still name it.
 
-## Listening slices
+## Listening components
 
-A slice that reacts to another slice's event names the operation after what it does, and points
+A component that reacts to another component's event names the operation after what it does, and points
 to the listener method:
 
 ```java
@@ -154,9 +160,9 @@ to the listener method:
 ///
 /// ## Requirements
 /// ### R1: Bill a shipped order
-/// - R1.1 — When an order is shipped, the slice shall raise an invoice
+/// - R1.1 — When an order is shipped, the component shall raise an invoice
 ///   for it.
-/// - R1.2 — If the shipped order has an invoice already, then the slice
+/// - R1.2 — If the shipped order has an invoice already, then the component
 ///   shall not raise a second one.
 ///   _(why: events are delivered at least once)_
 ///
@@ -174,29 +180,25 @@ to the listener method:
 package com.acme.shop.billing;
 ```
 
-Events are delivered at least once, so a listening slice almost always needs an `If … then`
+Events are delivered at least once, so a listening component almost always needs an `If … then`
 statement for a repeated delivery.
 
-## Direct calls
+## Calls to control
 
-When another slice has to ask this slice something directly (see `layout.md`), the interface
-method is an operation of the called slice like any other, with requirements and tests:
+When another component has to ask this one something directly (see `layout.md`), the control
+method is an operation of the called component like any other, with requirements and tests:
 
 ```java
-/// - `find-order`: tell other slices who an order is for (`OrderSummaries.find`)
+/// - `find-order`: tell other components who an order is for (`OrderBook.summary`)
 ```
 
-The calling slice lists the call under `## Calls`, adds the called slice to its
-`allowedDependencies`, and the root's system doc records the call under `## Components`. A call
-needs a reason; if an event would do, use the event.
-
-Give the interface's methods names the facade doesn't already use. The facade usually implements
-the interface, and Java can't have `Rooms.all()` returning documents next to an inherited
-`all()` returning records. `BookableRooms.list` next to `Rooms.all` works.
+The calling component lists the call under `## Calls`, adds the called component's named
+interfaces to its `allowedDependencies`, and the root's system doc records the call under
+`## Components`. A call needs a reason; if an event would do, use the event.
 
 ## The system doc in the root package
 
-The application's root `package-info.java` describes what spans slices. Keep it short, and add a
+The application's root `package-info.java` describes what spans components. Keep it short, and add a
 section only when there is something real to put in it:
 
 ```java
@@ -204,8 +206,8 @@ section only when there is something real to put in it:
 /// > Take customers' orders, bill them and ship them.
 ///
 /// ## Components
-/// - `billing` listens to `ordering`'s `OrderShipped`; `ordering` knows no other slice.
-/// - The root links to each slice's page and to nothing else in it.
+/// - `billing` listens to `ordering`'s `OrderShipped`; `ordering` knows no other component.
+/// - The root links to each component's pages by their paths, and uses nothing else in them.
 ///
 /// ## Ubiquitous language
 /// - Order — what a customer asked for, line by line. Owned by `ordering`.
@@ -218,17 +220,56 @@ package com.acme.shop;
 
 - **Components**: who listens to whom and who calls whom. It is the human-readable side of the
   `allowedDependencies` annotations; keep the two in step.
-- **Ubiquitous language**: domain words used by more than one slice, each defined once with the
-  slice that owns it.
-- **Stack**: tells the next agent which skill and base package this project uses.
+- **Ubiquitous language**: domain words used by more than one component, each defined once with
+  the component that owns it.
+- **Stack**: tells the next agent which skill, add-ons and base package this project uses
+  (`fullstack4j · MongoDB · Wicket Oat · base package com.acme.shop`).
 
-Don't list the slices with their one-liners here. That list drifts; each slice's own `>` line is
-the source.
+Three more sections, only when a system brief or a decision gives them content:
+
+- **`## Vision`**: one sentence, the outcome the system works toward, under the `>` mission line.
+- **`## System invariants`**: rules that hold across components, as EARS statements with ids
+  `I1`, `I2`, … (`I1 — The system shall bill a shipped order once.`). Each is enforced by
+  requirements of the components involved; name them (`billing` R1.2). They are not `Rn.m` ids,
+  so `SpecTraceabilityTests` leaves them alone.
+- **`## Decisions`**: `- D1 — <choice> (not <rejected alternative>, because <reason>)`.
+
+Don't list the components with their one-liners here. That list drifts; each component's own `>`
+line is the source.
+
+## From briefs to specs
+
+Before a spec exists, the `system-brief` and `capability-brief` skills (airails) may have run the
+stakeholder interview. Their output maps onto fullstack4j like this:
+
+| System brief | fullstack4j |
+|---|---|
+| System (name, mission, vision) | the root doc's `# Title`, `>` line and `## Vision` |
+| Capabilities | the carving `/fullstack4j new` proposes: one business component per `new` line; `extends` lines grow an existing one |
+| Interactions | the root doc's `## Components`, and each component's `## Events` and `## Calls` |
+| Language | the root doc's `## Ubiquitous language` |
+| Invariants | the root doc's `## System invariants`, as EARS |
+| Decisions | the root doc's `## Decisions` |
+| Actors, success measures, out of scope | context for the capability briefs; nothing to copy |
+
+| Capability brief | The component's spec |
+|---|---|
+| Capability | the `# Title` and `>` line |
+| Main scenario | `## Operations` (sbce's `## Boundary`), each step a `When … shall` statement |
+| Inputs, extensions | `If … then` statements; optional paths `Where …` |
+| Lifecycle | `While …` statements |
+| Entities | `## Entities` |
+| Out of scope | `## Out of scope` |
+| Decisions | `## Decisions` |
+| Open issues | the only questions `/fullstack4j new` still asks |
+
+The briefs end by handing off to `/sbce new`; in a fullstack4j project run `/fullstack4j new`
+with the brief instead.
 
 ## What the build checks
 
 `SpecTraceabilityTests` (in `assets/`) walks `src/main/java` for `package-info.java` files that
-contain requirement ids and, for each such slice, compares them with the `@DisplayName` ids of
+contain requirement ids and, for each such component, compares them with the `@DisplayName` ids of
 the tests under the same package in `src/test/java`:
 
 - an id in the spec with no test is a **gap**: "requirements without a test";

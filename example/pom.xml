@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.1</version>
+		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.acme</groupId>
@@ -28,23 +28,50 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<fullstack4j.version>0.8.0</fullstack4j.version>
 	</properties>
+
+	<!-- Pins the starters, Spring Modulith, Wicket and the add-ons: nothing below names a version -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>dev.jbaby</groupId>
+				<artifactId>fullstack4j-dependencies</artifactId>
+				<version>${fullstack4j.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>dev.jbaby</groupId>
 			<artifactId>fullstack4j-spring-boot-starter</artifactId>
-			<version>0.7.0</version>
+		</dependency>
+		<!-- The MongoDB add-on, with Spring Modulith's event publication registry in MongoDB -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-mongodb</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.modulith</groupId>
+			<artifactId>spring-modulith-starter-mongodb</artifactId>
+		</dependency>
+		<!-- The Wicket Oat add-on -->
+		<dependency>
+			<groupId>dev.jbaby</groupId>
+			<artifactId>wicket-oat-core</artifactId>
 		</dependency>
 
 		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-test</artifactId>
+			<groupId>dev.jbaby</groupId>
+			<artifactId>fullstack4j-spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-			<groupId>dev.jbaby</groupId>
-			<artifactId>fullstack4j-spring-boot-starter-test</artifactId>
-			<version>0.7.0</version>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-mongodb</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
@@ -56,20 +83,20 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<plugin>
-				<!-- Wicket 10.11 can't create its @SpringBean proxies on Java 26+: fail fast instead -->
+				<!-- Wicket 11 needs Java 21: fail fast with a clear message instead of in the compiler -->
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-enforcer-plugin</artifactId>
 				<executions>
 					<execution>
-						<id>require-jdk-25</id>
+						<id>require-jdk-21</id>
 						<goals>
 							<goal>enforce</goal>
 						</goals>
 						<configuration>
 							<rules>
 								<requireJavaVersion>
-									<version>[25,26)</version>
-									<message>Build with JDK 25: Wicket 10.11 can't create its @SpringBean proxies on Java 26 and later.</message>
+									<version>[21,)</version>
+									<message>Build with JDK 21 or later: Wicket 11 needs it.</message>
 								</requireJavaVersion>
 							</rules>
 						</configuration>

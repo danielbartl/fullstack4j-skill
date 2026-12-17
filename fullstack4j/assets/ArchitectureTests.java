@@ -10,16 +10,19 @@ class ArchitectureTests {
     ApplicationModules modules = ApplicationModules.of(ShopApplication.class);
 
     @Test
-    void slicesStayOutOfEachOthersInternals() {
-        // fails on cycles and on any use of another slice's
-        // internal package, from the root too
+    void componentsUseOnlyWhatOthersExpose() {
+        // fails on cycles and on any use of a type another component
+        // doesn't expose as a named interface, from the root too
         modules.verify();
     }
 
     @Test
     void followsTheFullstack4jRules() {
-        // what verify() leaves alone: slice names, what a base package
-        // holds, documents, events, pages, and no @Disabled tests
+        // the BCE shape verify() leaves alone: component names, boundary,
+        // control and entity, where transactions and documents live, what
+        // pages keep, how events travel, and no @Disabled tests. Name the
+        // component holding the shared page layout, if there is one:
+        // Fullstack4jRules.builder(ShopApplication.class, "shell")
         Fullstack4jRules.builder(ShopApplication.class)
             .build()
             .checkAll();

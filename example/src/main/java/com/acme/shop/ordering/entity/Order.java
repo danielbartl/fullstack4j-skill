@@ -1,4 +1,4 @@
-package com.acme.shop.ordering.internal;
+package com.acme.shop.ordering.entity;
 
 import java.time.Instant;
 import java.util.List;

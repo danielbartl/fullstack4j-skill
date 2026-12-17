@@ -1,4 +1,4 @@
-package com.acme.shop.ordering.internal;
+package com.acme.shop.ordering.entity;
 
 import java.util.List;
 import org.springframework.data.mongodb.repository.MongoRepository;
