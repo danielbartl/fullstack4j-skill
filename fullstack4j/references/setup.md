@@ -15,15 +15,18 @@ Use the fullstack4j generator, a Spring Initializr with the fullstack4j stack on
 
 ```bash
 curl https://start.fullstack4j.dev/starter.zip -o shop.zip \
-     -d javaVersion=25 -d dependencies=fullstack4j \
+     -d javaVersion=25 -d dependencies=fullstack4j,data-mongodb,wicket-oat \
      -d groupId=com.acme -d artifactId=shop -d name=shop -d packageName=com.acme.shop
 unzip shop.zip
 ```
 
 Or pick the same options at https://start.fullstack4j.dev. Pass the Java version explicitly. Put
 the project's own group, name and package in the last line; with the ones above, the generated
-classes are the `ShopApplication` and `TestShopApplication` this guide uses. Don't pick Wicket,
-MongoDB, Spring Modulith or Testcontainers as well: the starters and their add-ons bring them.
+classes are the `ShopApplication` and `TestShopApplication` this guide uses. Besides `fullstack4j`,
+pick one database, `data-mongodb` (Spring Data MongoDB) or `data-jpa` (Spring Data JPA, on
+PostgreSQL), and one UI library, `wicket-oat` or `shadwick`. The generator turns them into the
+add-ons below. Don't pick Wicket, Spring Modulith or Testcontainers as well: the starters and their
+add-ons bring them.
 
 Then check the pom against [The pom](#the-pom). A generator that still produces the starters 0.7.x
 (a `<version>0.7.…</version>` on `fullstack4j-spring-boot-starter`, no `fullstack4j-dependencies`)
@@ -214,17 +217,27 @@ called `sampleData`.
 
 ## The root package
 
-Create `WicketApplication` and `StartPage` in the base package, and the system doc in its
-`package-info.java` (shapes in `layout.md` and `spec.md`). `WicketApplication` installs the UI
-add-on (`WicketOats.install(this)` or `Shadwick.install(this)`) and mounts nothing. With no
-component yet, the start page is a heading and an empty `<nav>`; each component adds its link
-later. Give it a test right away (`StartPageTests` in `testing.md`). The generated
-`ShopApplication` stays as it is.
+The generator already creates the root package of a project with a database and a UI library:
 
-Copy `assets/ArchitectureTests.java` and `assets/SpecTraceabilityTests.java` into the root test
-package. In `ArchitectureTests`, adjust the `package` line and `ShopApplication.class`;
-`SpecTraceabilityTests` only needs the `package` line. The fullstack4j rules pass on a project
-without components, so `ArchitectureTests` is green from the first build.
+- `WicketApplication`, which installs the UI add-on (`WicketOats.install(this)` or
+  `Shadwick.install(this)`) and mounts nothing.
+- `StartPage` with its markup: a heading and an empty `<nav>`, to which each component adds its
+  link later.
+- The system doc in the base package's `package-info.java`: a placeholder purpose, no components
+  yet, and the stack.
+- In the root test package: `ArchitectureTests` and `SpecTraceabilityTests` (copies of `assets/`)
+  and `StartPageTests`.
+
+The generated `ShopApplication` stays as it is. Fill in the system doc's purpose before the first
+component, from a system brief if there is one (`spec.md`, From briefs to specs).
+
+For a project that didn't come from the generator, create the same yourself: `WicketApplication`
+and `StartPage` as shown in `layout.md`, the system doc as in `spec.md`, and `StartPageTests` as
+in `testing.md`. Copy `assets/ArchitectureTests.java` and `assets/SpecTraceabilityTests.java`
+into the root test package. In `ArchitectureTests`, adjust the `package` line and
+`ShopApplication.class`; `SpecTraceabilityTests` only needs the `package` line. The fullstack4j
+rules pass on a project without components, so `ArchitectureTests` is green from the first
+build.
 
 ## First green build
 
