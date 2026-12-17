@@ -1,7 +1,7 @@
 package com.acme.shop.ordering;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.acme.shop.ordering.boundary.Orders;
 import com.acme.shop.ordering.entity.Order;
@@ -35,46 +35,68 @@ class OrdersTests {
 
     @Test
     @DisplayName("R1.1 a placed order is listed as open")
-    void placedOrderIsOpen() {
+    void givenNoOrders_whenACustomerPlacesOne_thenItIsListedAsOpen() {
+        // given no orders
+
+        // when
         var order = orders.place("ACME", ONE_WIDGET);
 
+        // then
         assertThat(orders.open()).extracting(Order::id).containsExactly(order.id());
     }
 
     @Test
     @DisplayName("R1.2 an order without lines is rejected")
-    void orderWithoutLinesIsRejected() {
-        assertThatThrownBy(() -> orders.place("ACME", List.of()))
-            .isInstanceOf(IllegalArgumentException.class);
+    void givenNoLines_whenACustomerPlacesAnOrder_thenItIsRejected() {
+        // given
+        List<Order.Line> noLines = List.of();
+
+        // when
+        var outcome = catchThrowable(() -> orders.place("ACME", noLines));
+
+        // then
+        assertThat(outcome).isInstanceOf(IllegalArgumentException.class);
+        assertThat(orders.open()).isEmpty();
     }
 
     @Test
     @DisplayName("R2.1 a shipped order is no longer open")
-    void shippedOrderIsNotOpen() {
+    void givenAnOpenOrder_whenItShips_thenItIsNoLongerOpen() {
+        // given
         var order = orders.place("ACME", ONE_WIDGET);
 
+        // when
         orders.ship(order.id());
 
+        // then
         assertThat(orders.open()).isEmpty();
     }
 
     @Test
     @DisplayName("R2.2 shipping an order publishes OrderShipped")
-    void shippingPublishesOrderShipped(Scenario scenario) {
+    void givenAnOpenOrder_whenItShips_thenOrderShippedIsPublished(Scenario scenario) {
+        // given
         var order = orders.place("ACME", ONE_WIDGET);
 
-        scenario.stimulate(() -> orders.ship(order.id()))
-            .andWaitForEventOfType(OrderShipped.class)
+        // when
+        var shipping = scenario.stimulate(() -> orders.ship(order.id()));
+
+        // then
+        shipping.andWaitForEventOfType(OrderShipped.class)
             .toArriveAndVerify(event -> assertThat(event.orderId()).isEqualTo(order.id()));
     }
 
     @Test
     @DisplayName("R2.3 an order cannot ship twice")
-    void orderCannotShipTwice() {
+    void givenAShippedOrder_whenItShipsAgain_thenItIsRefused() {
+        // given
         var order = orders.place("ACME", ONE_WIDGET);
         orders.ship(order.id());
 
-        assertThatThrownBy(() -> orders.ship(order.id()))
-            .isInstanceOf(IllegalStateException.class);
+        // when
+        var outcome = catchThrowable(() -> orders.ship(order.id()));
+
+        // then
+        assertThat(outcome).isInstanceOf(IllegalStateException.class);
     }
 }

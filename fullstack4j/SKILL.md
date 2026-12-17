@@ -93,6 +93,11 @@ Follow `java-conventions`, except where Spring Boot and Wicket need otherwise:
   Hibernate reads. Records and your own types follow the record-style names.
 - **Tests carry the requirement id** in `@DisplayName`, one test per id (see
   [references/testing.md](references/testing.md)), rather than one parameterized test per group.
+- **Tests read as the system's executable spec**: named `givenX_whenY_thenZ` in the domain's
+  words, with a `// given`, `// when` and `// then` block each (the one kind of comment every test
+  has), one action in the `when`, and assertions only on outcomes a user or another component can
+  observe, never on how the code got there. See "How a test reads" in
+  [references/testing.md](references/testing.md).
 
 ## Modes
 
@@ -197,6 +202,7 @@ there. Details, naming and code shapes are in [references/layout.md](references/
 - `./mvnw verify` is green, and you ran it after your last change.
 - Every requirement id in the spec has a test, and every test id is in the spec
   (`SpecTraceabilityTests` passed).
+- Every test you wrote or changed reads as given/when/then and asserts outcomes only.
 - `ArchitectureTests` passed: no code uses another BC's boundary or anything a BC doesn't expose,
   and the fullstack4j rules hold. You fixed what they reported and silenced nothing: no class
   excluded, no rule removed, no test disabled.

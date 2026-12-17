@@ -28,6 +28,7 @@ Run one test class while you work (`./mvnw test -Dtest=OrdersTests`, with a JDK 
 
 ## Contents
 
+- [How a test reads](#how-a-test-reads)
 - [Requirement tests](#requirement-tests)
 - [States the operations can't reach](#states-the-operations-cant-reach)
 - [Publishing an event](#publishing-an-event)
@@ -40,6 +41,39 @@ Run one test class while you work (`./mvnw test -Dtest=OrdersTests`, with a JDK 
 - [Architecture and traceability](#architecture-and-traceability)
 - [When verify fails](#when-verify-fails)
 - [When the fullstack4j rules fail](#when-the-fullstack4j-rules-fail)
+
+## How a test reads
+
+The tests are the system's executable specification: someone who reads only a component's tests
+should learn what it promises, case by case, without opening the main code. Every test, requirement
+and page tests alike, is written for that reader:
+
+- **The name states the case** as `givenX_whenY_thenZ`, in the domain's words, not the code's:
+  `givenAShippedOrder_whenItShipsAgain_thenItIsRefused`, not `shipThrowsIllegalState`. A long
+  name is fine; a vague one isn't.
+- **The body has three blocks**, each under its comment and separated by a blank line: `// given`
+  sets up the state the case starts from, `// when` does the one thing the case is about, and
+  `// then` checks what came of it. When there is nothing to set up, say so
+  (`// given no orders`) and leave the block empty. These three comments are the exception to
+  `java-conventions`' "no comments" default: they are the outline a reader scans.
+- **One action per test.** If the `when` needs two steps, the case is really two cases, or the
+  first step belongs in `given`.
+- **Assert outcomes only**: what a user or another component can observe. That is the value an
+  operation returns, what the facade lists afterwards, the event published, what the page shows,
+  and the exception a refusal throws. Don't assert how the code got there: no `verify(…)` of calls
+  on a mock, no reading private fields, no checks that the `given` worked (if the setup is wrong,
+  the `then` fails anyway). Assert the exact value (`containsExactly`, `isEqualTo`) rather than
+  `isNotEmpty` or `hasSize`.
+- **Keep the `when` apart from the `then`**: catch a refusal with AssertJ's `catchThrowable`
+  in the `when` (`var outcome = catchThrowable(() -> orders.ship(id))`) and assert on `outcome`
+  in the `then`, instead of `assertThatThrownBy`. Spring Modulith's `Scenario` splits the same
+  way: `stimulate` or `publish` in the `when`, `andWaitFor…` in the `then`.
+- **Helpers speak the domain** (`ONE_WIDGET`, `order("ACME")`) and hide plumbing such as
+  `deleteAll()` in `@BeforeEach`. Keep everything the case depends on in the test itself, so its
+  `given` reads as the precondition.
+
+`ArchitectureTests` and `SpecTraceabilityTests` are checks on the code, not cases of the system,
+so they keep the names they come with.
 
 ## Requirement tests
 
@@ -68,33 +102,49 @@ class OrdersTests {
 
     @Test
     @DisplayName("R1.1 a placed order is listed as open")
-    void placedOrderIsOpen() {
+    void givenNoOrders_whenACustomerPlacesOne_thenItIsListedAsOpen() {
+        // given no orders
+
+        // when
         var order = orders.place("ACME", ONE_WIDGET);
 
+        // then
         assertThat(orders.open()).extracting(Order::id).containsExactly(order.id());
     }
 
     @Test
     @DisplayName("R1.2 an order without lines is rejected")
-    void orderWithoutLinesIsRejected() {
-        assertThatThrownBy(() -> orders.place("ACME", List.of()))
-            .isInstanceOf(IllegalArgumentException.class);
+    void givenNoLines_whenACustomerPlacesAnOrder_thenItIsRejected() {
+        // given
+        List<Order.Line> noLines = List.of();
+
+        // when
+        var outcome = catchThrowable(() -> orders.place("ACME", noLines));
+
+        // then
+        assertThat(outcome).isInstanceOf(IllegalArgumentException.class);
+        assertThat(orders.open()).isEmpty();
     }
 
     @Test
     @DisplayName("R2.3 an order cannot ship twice")
-    void orderCannotShipTwice() {
+    void givenAShippedOrder_whenItShipsAgain_thenItIsRefused() {
+        // given
         var order = orders.place("ACME", ONE_WIDGET);
         orders.ship(order.id());
 
-        assertThatThrownBy(() -> orders.ship(order.id()))
-            .isInstanceOf(IllegalStateException.class);
+        // when
+        var outcome = catchThrowable(() -> orders.ship(order.id()));
+
+        // then
+        assertThat(outcome).isInstanceOf(IllegalStateException.class);
     }
 }
 ```
 
 - The `@DisplayName` starts with the id and a space (`"R2.3 an order cannot ship twice"`);
-  `SpecTraceabilityTests` reads exactly that.
+  `SpecTraceabilityTests` reads exactly that. The rest of it is the requirement in a few words;
+  the method name is the case that proves it.
 - One test per id, not one parameterized test per group: the statements of a group usually check
   different things (a list, an exception, an event), which don't share one test body.
 - Test through the facade, the way the pages reach the component. The repository is only there
@@ -148,11 +198,15 @@ operation and waits for the event:
 ```java
 @Test
 @DisplayName("R2.2 shipping an order publishes OrderShipped")
-void shippingPublishesOrderShipped(Scenario scenario) {
+void givenAnOpenOrder_whenItShips_thenOrderShippedIsPublished(Scenario scenario) {
+    // given
     var order = orders.place("ACME", ONE_WIDGET);
 
-    scenario.stimulate(() -> orders.ship(order.id()))
-        .andWaitForEventOfType(OrderShipped.class)
+    // when
+    var shipping = scenario.stimulate(() -> orders.ship(order.id()));
+
+    // then
+    shipping.andWaitForEventOfType(OrderShipped.class)
         .toArriveAndVerify(event -> assertThat(event.orderId()).isEqualTo(order.id()));
 }
 ```
@@ -161,14 +215,19 @@ void shippingPublishesOrderShipped(Scenario scenario) {
 
 `publish` sends the event the way the other component would, then waits until the listener's effect
 is visible. The listener runs asynchronously, so assert on the state you waited for, not right
-after `publish`:
+after `publish`. The event is the `when`; the state it leads to is the `then`:
 
 ```java
 @Test
 @DisplayName("R1.1 a shipped order gets an invoice")
-void shippedOrderIsBilled(Scenario scenario) {
-    scenario.publish(new OrderShipped("order-1"))
-        .andWaitForStateChange(invoices::all, all -> !all.isEmpty())
+void givenNoInvoices_whenAnOrderShips_thenItIsInvoiced(Scenario scenario) {
+    // given no invoices
+
+    // when
+    var shipped = scenario.publish(new OrderShipped("order-1"));
+
+    // then
+    shipped.andWaitForStateChange(invoices::all, all -> !all.isEmpty())
         .andVerify(all -> assertThat(all).extracting(Invoice::orderId).containsExactly("order-1"));
 }
 ```
@@ -182,14 +241,17 @@ the assertion runs before either finished. Call the bean itself instead:
 ```java
 @Test
 @DisplayName("R1.2 an order shipped twice is billed once")
-void orderIsBilledOnce() {
-    // through the Spring proxy the listener runs asynchronously, so
+void givenAnInvoicedOrder_whenItsShipmentIsDeliveredAgain_thenItKeepsOneInvoice() {
+    // given: through the Spring proxy the listener runs asynchronously, so
     // deliver the event twice to the bean itself, one after the other
     Invoices listener = AopTestUtils.getTargetObject(invoices);
     listener.on(new OrderShipped("order-1"));
+
+    // when
     listener.on(new OrderShipped("order-1"));
 
-    assertThat(invoices.all()).hasSize(1);
+    // then
+    assertThat(invoices.all()).extracting(Invoice::orderId).containsExactly("order-1");
 }
 ```
 
@@ -201,7 +263,8 @@ Delivery itself is already covered by the `Scenario` test above; this one is abo
 component has no bean. Replace it with `@MockitoBean` and stub what the requirements need. The
 control's operations and records are the agreed contract between the two components, so standing
 in for them keeps the component's tests independent of the other component's rules, which that
-component's own tests prove:
+component's own tests prove. The mock is setup, never an outcome: stub what the `given` needs, and
+don't `verify` calls on it in the `then`:
 
 ```java
 /// Only this component is bootstrapped, so `rooms`'s control is stood in for
@@ -262,6 +325,8 @@ package com.acme.shop.ordering;
 @Import(MongoDbReplicaSetConfiguration.class)
 class OrdersPageTests {
 
+    static final List<Order.Line> ONE_WIDGET = List.of(new Order.Line("Widget", 1));
+
     @Autowired Orders orders;
     @Autowired OrderRepository repository;
 
@@ -271,27 +336,32 @@ class OrdersPageTests {
     }
 
     @Test
-    void listsOpenOrders(WicketTester tester) {
-        var kit = WicketTestkit.of(tester);
-        orders.place("ACME", List.of(new Order.Line("Widget", 1)));
+    void givenAnOpenOrder_whenTheOrdersPageOpens_thenItListsTheOrdersCustomer(WicketTester tester) {
+        // given
+        orders.place("ACME", ONE_WIDGET);
 
+        // when
         tester.startPage(OrdersPage.class);
 
+        // then
         tester.assertRenderedPage(OrdersPage.class);
-        kit.assertRows(locate(ListView.class).withId("orders"), """
+        WicketTestkit.of(tester).assertRows(locate(ListView.class).withId("orders"), """
             | customer |
             | ACME     |
             """);
     }
 
     @Test
-    void shipsAnOrderFromTheList(WicketTester tester) {
+    void givenAnOpenOrderOnThePage_whenTheUserShipsIt_thenTheListUpdatesAndTheOrderIsNoLongerOpen(WicketTester tester) {
+        // given
         var kit = WicketTestkit.of(tester);
-        var order = orders.place("ACME", List.of(new Order.Line("Widget", 1)));
+        var order = orders.place("ACME", ONE_WIDGET);
         tester.startPage(OrdersPage.class);
 
+        // when
         kit.click(locate(OatButton.class).withId("ship").inRowOf(order));
 
+        // then
         kit.assertOnAjaxResponse(locate(WebMarkupContainer.class).withId("list"));
         assertThat(orders.open()).isEmpty();
     }
@@ -321,15 +391,18 @@ panel that hands its label to the input inside it, so find the input by its labe
 
 ```java
 @Test
-void addsARoomFromTheForm(WicketTester tester) {
+void givenTheAddForm_whenTheUserSubmitsARoom_thenTheRoomIsAdded(WicketTester tester) {
+    // given
     var kit = WicketTestkit.of(tester);
     tester.startPage(RoomsPage.class);
 
+    // when
     kit.form(locate(Form.class).withId("add"))
         .set(locate(TextField.class).withLabel("Name"), "Atlas")
         .set(locate(TextField.class).withLabel("Capacity"), "8")
         .submit(locate(OatSubmitButton.class).withId("submit"));
 
+    // then
     kit.assertOnAjaxResponse(locate(WebMarkupContainer.class).withId("list"));
     assertThat(rooms.all()).extracting(Room::name, Room::capacity)
         .containsExactly(tuple("Atlas", 8));
@@ -351,18 +424,27 @@ component mounts there. Otherwise a mistyped path never shows up in `verify`:
 class StartPageTests {
 
     @Test
-    void linksToEveryComponent(WicketTester tester) {
+    void givenTheMountedComponents_whenTheStartPageOpens_thenItLinksToEachOfThem(WicketTester tester) {
+        // given ordering and billing, each mounting its page
+
+        // when
         tester.startPage(StartPage.class);
 
+        // then
         tester.assertRenderedPage(StartPage.class);
         tester.assertContains("href=\"orders\"");
         tester.assertContains("href=\"invoices\"");
     }
 
     @Test
-    void opensTheOrders(WicketTester tester) {
-        tester.executeUrl("orders");
+    void givenTheOrdersLink_whenItsPathOpens_thenTheOrdersPageShows(WicketTester tester) {
+        // given
+        var path = "orders";
 
+        // when
+        tester.executeUrl(path);
+
+        // then
         tester.assertRenderedPage(OrdersPage.class);
     }
 }
@@ -375,6 +457,7 @@ class StartPageTests {
 | `@ApplicationModuleTest`, `Scenario` | `org.springframework.modulith.test` |
 | `@MockitoBean` | `org.springframework.test.context.bean.override.mockito` |
 | `AopTestUtils` | `org.springframework.test.util` |
+| `catchThrowable` (static import from `Assertions`) | `org.assertj.core.api` |
 | `MongoDbReplicaSetConfiguration`, `PostgreSqlConfiguration` | `dev.jbaby.fullstack4j.springboot.test` |
 | `@WicketTest` | `dev.jbaby.wicket.springboot.test` |
 | `WicketTester` | `org.apache.wicket.util.tester` |

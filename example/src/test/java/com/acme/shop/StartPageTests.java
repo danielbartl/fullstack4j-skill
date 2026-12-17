@@ -15,25 +15,39 @@ import org.springframework.context.annotation.Import;
 class StartPageTests {
 
     @Test
-    void linksToEveryComponent(WicketTester tester) {
+    void givenTheMountedComponents_whenTheStartPageOpens_thenItLinksToEachOfThem(WicketTester tester) {
+        // given ordering and billing, each mounting its page
+
+        // when
         tester.startPage(StartPage.class);
 
+        // then
         tester.assertRenderedPage(StartPage.class);
         tester.assertContains("href=\"orders\"");
         tester.assertContains("href=\"invoices\"");
     }
 
     @Test
-    void opensTheOrders(WicketTester tester) {
-        tester.executeUrl("orders");
+    void givenTheOrdersLink_whenItsPathOpens_thenTheOrdersPageShows(WicketTester tester) {
+        // given
+        var path = "orders";
 
+        // when
+        tester.executeUrl(path);
+
+        // then
         tester.assertRenderedPage(OrdersPage.class);
     }
 
     @Test
-    void opensTheInvoices(WicketTester tester) {
-        tester.executeUrl("invoices");
+    void givenTheInvoicesLink_whenItsPathOpens_thenTheInvoicesPageShows(WicketTester tester) {
+        // given
+        var path = "invoices";
 
+        // when
+        tester.executeUrl(path);
+
+        // then
         tester.assertRenderedPage(InvoicesPage.class);
     }
 }
