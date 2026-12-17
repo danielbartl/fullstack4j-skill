@@ -1,12 +1,12 @@
 package com.acme.shop;
 
-import com.acme.shop.billing.InvoicesPage;
-import com.acme.shop.ordering.OrdersPage;
 import dev.jbaby.wicket.oat.WicketOats;
 import org.apache.wicket.Page;
 import org.apache.wicket.protocol.http.WebApplication;
 import org.springframework.stereotype.Component;
 
+/// Mounts no page itself: each component's boundary contributes a `WicketMounts`
+/// bean, so the root package depends on no component.
 @Component
 public class WicketApplication extends WebApplication {
 
@@ -19,7 +19,5 @@ public class WicketApplication extends WebApplication {
     protected void init() {
         super.init();
         WicketOats.install(this);
-        mountPage("/orders", OrdersPage.class);
-        mountPage("/invoices", InvoicesPage.class);
     }
 }

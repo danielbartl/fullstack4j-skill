@@ -1,4 +1,4 @@
-package com.acme.shop.billing.internal;
+package com.acme.shop.billing.entity;
 
 import java.time.Instant;
 import org.springframework.data.annotation.Id;

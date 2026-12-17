@@ -1,38 +1,38 @@
 package com.acme.shop;
 
-import static dev.jbaby.wicket.testkit.locator.Locator.locate;
-
-import com.acme.shop.billing.InvoicesPage;
-import com.acme.shop.ordering.OrdersPage;
+import com.acme.shop.billing.boundary.InvoicesPage;
+import com.acme.shop.ordering.boundary.OrdersPage;
 import dev.jbaby.fullstack4j.springboot.test.MongoDbReplicaSetConfiguration;
 import dev.jbaby.wicket.springboot.test.WicketTest;
-import dev.jbaby.wicket.testkit.WicketTestkit;
-import org.apache.wicket.markup.html.link.BookmarkablePageLink;
-import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.WicketTester;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
+/// The start page links to paths, not classes, so this test checks that each
+/// path it links to is one a component mounts.
 @WicketTest
 @Import(MongoDbReplicaSetConfiguration.class)
 class StartPageTests {
 
     @Test
-    void linksToEverySlice(WicketTester tester, WicketTestkit kit) {
+    void linksToEveryComponent(WicketTester tester) {
         tester.startPage(StartPage.class);
 
         tester.assertRenderedPage(StartPage.class);
-        tester.assertBookmarkablePageLink(kit.pathOf(locate(BookmarkablePageLink.class).withId("orders")),
-            OrdersPage.class, new PageParameters());
-        tester.assertBookmarkablePageLink(kit.pathOf(locate(BookmarkablePageLink.class).withId("invoices")),
-            InvoicesPage.class, new PageParameters());
+        tester.assertContains("href=\"orders\"");
+        tester.assertContains("href=\"invoices\"");
     }
 
     @Test
-    void opensTheInvoices(WicketTester tester, WicketTestkit kit) {
-        tester.startPage(StartPage.class);
+    void opensTheOrders(WicketTester tester) {
+        tester.executeUrl("orders");
 
-        kit.click(locate(BookmarkablePageLink.class).withId("invoices"));
+        tester.assertRenderedPage(OrdersPage.class);
+    }
+
+    @Test
+    void opensTheInvoices(WicketTester tester) {
+        tester.executeUrl("invoices");
 
         tester.assertRenderedPage(InvoicesPage.class);
     }

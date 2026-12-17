@@ -1,12 +1,15 @@
-package com.acme.shop.billing.internal;
+package com.acme.shop.billing.boundary;
 
-import com.acme.shop.ordering.OrderShipped;
+import com.acme.shop.billing.entity.Invoice;
+import com.acme.shop.billing.entity.InvoiceRepository;
+import com.acme.shop.ordering.entity.OrderShipped;
 import java.util.List;
 import org.springframework.modulith.events.ApplicationModuleListener;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
+/// Where ordering's events and the invoices page enter billing.
+@Component
 @Transactional
 public class Invoices {
 

@@ -4,22 +4,26 @@ Four kinds of test, all run by `./mvnw verify`:
 
 | Kind | Proves | Where |
 |---|---|---|
-| Requirement tests | each `Rn.m` of a slice's spec | `src/test/java/<base>/<slice>/<Facade>Tests.java` |
-| Page tests | markup, `wicket:id`s and injection fit together | `src/test/java/<base>/<slice>/<Page>Tests.java` |
-| `ArchitectureTests` | slices stay out of each other's `internal`, no cycles, and the fullstack4j rules: what a slice holds, how events travel, what pages keep, no `@Disabled` | root test package |
+| Requirement tests | each `Rn.m` of a business component's spec | `src/test/java/<base>/<component>/<Facade>Tests.java` |
+| Page tests | markup, `wicket:id`s and injection fit together | `src/test/java/<base>/<component>/<Page>Tests.java` |
+| `ArchitectureTests` | components use only what others expose, no cycles, and the fullstack4j rules: names, boundary, control and entity, where transactions and documents live, what pages keep, how events travel, no `@Disabled` | root test package |
 | `SpecTraceabilityTests` | every `Rn.m` has a test, every test id has an `Rn.m` | root test package |
 
-Every test that touches MongoDB runs against a real MongoDB in Docker via Testcontainers
-(`MongoDbReplicaSetConfiguration` from the test starter, see `setup.md`). There are no mocks of
-repositories and no in-memory database, so what passes here also works in production. The one
-thing a requirement test does replace is another slice's interface: see
-[A slice that calls another](#a-slice-that-calls-another).
+Every test that touches the database runs against a real one in Docker via Testcontainers:
+MongoDB through `MongoDbReplicaSetConfiguration`, PostgreSQL through `PostgreSqlConfiguration`,
+both from the test starter (see `setup.md`). There are no mocks of repositories and no in-memory
+database, so what passes here also works in production. The one thing a requirement test does
+replace is another component's control: see
+[A component that calls another](#a-component-that-calls-another).
 
-Test code may use any slice's `internal` types: `verify()` and the fullstack4j rules only check
-main code, apart from the rule against `@Disabled`. A slice's tests use its own facade and repository; a page test or seed data may use
-another slice's facade to set things up.
+Test code may use any type of any component: `verify()` and the fullstack4j rules only check main
+code, apart from the rule against `@Disabled`. A component's tests use its own facade and
+repository; a page test or seed data may use another component's facade to set things up.
 
-Run one test class while you work (`./mvnw test -Dtest=OrdersTests`, with JDK 25 set as in
+The code shapes below use MongoDB; with JPA, import `PostgreSqlConfiguration` instead, and the rest
+stays the same.
+
+Run one test class while you work (`./mvnw test -Dtest=OrdersTests`, with a JDK set as in
 `setup.md`), and the whole `./mvnw verify` before you call it done.
 
 ## Contents
@@ -29,7 +33,7 @@ Run one test class while you work (`./mvnw test -Dtest=OrdersTests`, with JDK 25
 - [Publishing an event](#publishing-an-event)
 - [Listening to an event](#listening-to-an-event)
 - [Repeated delivery](#repeated-delivery)
-- [A slice that calls another](#a-slice-that-calls-another)
+- [A component that calls another](#a-component-that-calls-another)
 - [Page tests](#page-tests)
 - [Start page](#start-page)
 - [Imports](#imports)
@@ -39,15 +43,15 @@ Run one test class while you work (`./mvnw test -Dtest=OrdersTests`, with JDK 25
 
 ## Requirement tests
 
-One test class per slice facade, in the slice's **base** test package, bootstrapping only that
-slice with `@ApplicationModuleTest`. One `@Test` per requirement id, with the id first in
+One test class per facade, in the component's **base** test package, bootstrapping only that
+component with `@ApplicationModuleTest`. One `@Test` per requirement id, with the id first in
 `@DisplayName`:
 
 ```java
 package com.acme.shop.ordering;
 
 /// Each test starts with the id of the requirement it proves.
-/// The requirements live in this slice's `package-info.java`.
+/// The requirements live in this component's `package-info.java`.
 @ApplicationModuleTest
 @Import(MongoDbReplicaSetConfiguration.class)
 class OrdersTests {
@@ -93,10 +97,11 @@ class OrdersTests {
   `SpecTraceabilityTests` reads exactly that.
 - One test per id, not one parameterized test per group: the statements of a group usually check
   different things (a list, an exception, an event), which don't share one test body.
-- Test through the facade, the way the page and other slices use the slice. The repository is
-  only there to reset state.
-- Start every test from an empty collection (`deleteAll()` in `@BeforeEach`). Tests share one
-  MongoDB container per Spring context.
+- Test through the facade, the way the pages reach the component. The repository is only there
+  to reset state. Control that other components call gets its own tests the same way
+  (`OrderBookTests`), each id where the spec puts it.
+- Start every test from an empty collection or table (`deleteAll()` in `@BeforeEach`). Tests
+  share one database container per Spring context.
 - An id may have more than one test when one statement needs several cases. Each of them starts
   with the same id.
 
@@ -154,7 +159,7 @@ void shippingPublishesOrderShipped(Scenario scenario) {
 
 ## Listening to an event
 
-`publish` sends the event the way the other slice would, then waits until the listener's effect
+`publish` sends the event the way the other component would, then waits until the listener's effect
 is visible. The listener runs asynchronously, so assert on the state you waited for, not right
 after `publish`:
 
@@ -190,16 +195,17 @@ void orderIsBilledOnce() {
 
 Delivery itself is already covered by the `Scenario` test above; this one is about the rule.
 
-## A slice that calls another
+## A component that calls another
 
-`@ApplicationModuleTest` starts only the slice under test, so the interface it calls on another
-slice has no bean. Replace it with `@MockitoBean` and stub what the requirements need. The
-interface is the agreed contract between the two slices, so standing in for it keeps the
-slice's tests independent of the other slice's rules, which that slice's own tests prove:
+`@ApplicationModuleTest` starts only the component under test, so the control it calls on another
+component has no bean. Replace it with `@MockitoBean` and stub what the requirements need. The
+control's operations and records are the agreed contract between the two components, so standing
+in for them keeps the component's tests independent of the other component's rules, which that
+component's own tests prove:
 
 ```java
-/// Only this slice is bootstrapped, so `rooms` is stood in for by a mock of
-/// `BookableRooms`, the one thing this slice asks it.
+/// Only this component is bootstrapped, so `rooms`'s control is stood in for
+/// by a mock of `RoomCatalog`, the one thing this component asks it.
 @ApplicationModuleTest
 @Import(MongoDbReplicaSetConfiguration.class)
 class BookingsTests {
@@ -208,7 +214,7 @@ class BookingsTests {
 
     @Autowired Bookings bookings;
     @Autowired BookingRepository repository;
-    @MockitoBean BookableRooms rooms;
+    @MockitoBean RoomCatalog rooms;
 
     @BeforeEach
     void startEmpty() {
@@ -222,7 +228,7 @@ class BookingsTests {
 ```
 
 Page tests (`@WicketTest`) and `@SpringBootTest` start the whole application, so there the real
-implementation answers.
+control answers.
 
 ## Page tests
 
@@ -231,13 +237,16 @@ page works (markup and `wicket:id`s match, `@SpringBean` injection works, Ajax u
 component), not the business rules, which the requirement tests already cover. So they carry no
 requirement id unless a requirement is genuinely about the UI.
 
-`@WicketTest`, from the starter's test starter (see `setup.md`), is `@SpringBootTest` plus a
-`WicketTester` and a `WicketTestkit` for each test: declare them as parameters of the `@Test`
-method (or of a `@BeforeEach`, which then gets the same ones). The tester runs a new instance of
-`WicketApplication`, with `@SpringBean` injection, and is destroyed after the test. No servlet
-container starts.
+`@WicketTest`, from the Wicket Spring Boot Starter's test module, which the test starter brings, is
+`@SpringBootTest` plus a `WicketTester` for each test: declare it as a parameter of the `@Test`
+method (or of a `@BeforeEach`, which then gets the same one). The tester runs a new instance of
+`WicketApplication`, with `@SpringBean` injection and every component's mounts, and is destroyed
+after the test. No servlet container starts.
 
-The testkit, from wicket-testkit, which the test starter brings, wraps that tester. Find
+The testkit, from wicket-testkit, which the test starter brings too, wraps that tester:
+`var kit = WicketTestkit.of(tester)`. With Spring Security, wrap it as
+`WicketTestkit.of(tester).sameOrigin()`, so its requests carry the headers a browser sends and pass
+Wicket's resource isolation. Find
 components with its locators: by type, `wicket:id`, label and the row of a list. Don't address them
 by component paths such as `"list:orders:0:ship"`. A path spells out the whole tree on the way to
 the component, so a container wrapped around the list breaks it, and a row index silently checks
@@ -262,7 +271,8 @@ class OrdersPageTests {
     }
 
     @Test
-    void listsOpenOrders(WicketTester tester, WicketTestkit kit) {
+    void listsOpenOrders(WicketTester tester) {
+        var kit = WicketTestkit.of(tester);
         orders.place("ACME", List.of(new Order.Line("Widget", 1)));
 
         tester.startPage(OrdersPage.class);
@@ -275,7 +285,8 @@ class OrdersPageTests {
     }
 
     @Test
-    void shipsAnOrderFromTheList(WicketTester tester, WicketTestkit kit) {
+    void shipsAnOrderFromTheList(WicketTester tester) {
+        var kit = WicketTestkit.of(tester);
         var order = orders.place("ACME", List.of(new Order.Line("Widget", 1)));
         tester.startPage(OrdersPage.class);
 
@@ -287,8 +298,9 @@ class OrdersPageTests {
 }
 ```
 
-- `inRowOf(order)` finds the row whose element equals the order. Documents are records, so that
-  works as long as every field reads back unchanged. MongoDB keeps an `Instant` only to the
+- `inRowOf(order)` finds the row whose element equals the order. MongoDB documents are records,
+  so that works as long as every field reads back unchanged; a JPA entity needs
+  `inRowOf(Order.class, o -> o.getId().equals(id), "has id " + id)`. MongoDB keeps an `Instant` only to the
   millisecond, so for a document with a timestamp set, match the row by id:
   `inRowOf(Order.class, o -> o.id().equals(id), "has id " + id)`.
 - `assertRows` compares a list's rows with a table whose header names the `wicket:id`s to read,
@@ -298,7 +310,10 @@ class OrdersPageTests {
 
 The tester runs the application's own `WebApplication` bean, so `WicketApplication` has to be a
 `@Component` (see `layout.md`). Without one, the starter's placeholder application answers instead,
-and `WicketOats.install` never runs.
+and the UI add-on is never installed.
+
+A page in another component's boundary opens by its path: `tester.executeUrl("invoices")`. That
+also proves the component's `WicketMounts` bean mounted it.
 
 A form (see "Forms" in `layout.md`) is filled through the testkit's form helper. An Oat field is a
 panel that hands its label to the input inside it, so find the input by its label. An
@@ -306,7 +321,8 @@ panel that hands its label to the input inside it, so find the input by its labe
 
 ```java
 @Test
-void addsARoomFromTheForm(WicketTester tester, WicketTestkit kit) {
+void addsARoomFromTheForm(WicketTester tester) {
+    var kit = WicketTestkit.of(tester);
     tester.startPage(RoomsPage.class);
 
     kit.form(locate(Form.class).withId("add"))
@@ -325,8 +341,9 @@ A required field left empty shows its message on the field itself; check it ther
 
 ## Start page
 
-The root's `StartPage` has no slice of its own, so give it a small test of its own; otherwise a
-broken link or missing markup there never shows up in `verify`:
+The root's `StartPage` belongs to no component, so give it a small test of its own. It links by
+path, so the test checks both ends: the links are there, and each path opens the page a
+component mounts there. Otherwise a mistyped path never shows up in `verify`:
 
 ```java
 @WicketTest
@@ -334,14 +351,19 @@ broken link or missing markup there never shows up in `verify`:
 class StartPageTests {
 
     @Test
-    void linksToEverySlice(WicketTester tester, WicketTestkit kit) {
+    void linksToEveryComponent(WicketTester tester) {
         tester.startPage(StartPage.class);
 
         tester.assertRenderedPage(StartPage.class);
-        tester.assertBookmarkablePageLink(kit.pathOf(locate(BookmarkablePageLink.class).withId("orders")),
-            OrdersPage.class, new PageParameters());
-        tester.assertBookmarkablePageLink(kit.pathOf(locate(BookmarkablePageLink.class).withId("invoices")),
-            InvoicesPage.class, new PageParameters());
+        tester.assertContains("href=\"orders\"");
+        tester.assertContains("href=\"invoices\"");
+    }
+
+    @Test
+    void opensTheOrders(WicketTester tester) {
+        tester.executeUrl("orders");
+
+        tester.assertRenderedPage(OrdersPage.class);
     }
 }
 ```
@@ -353,40 +375,40 @@ class StartPageTests {
 | `@ApplicationModuleTest`, `Scenario` | `org.springframework.modulith.test` |
 | `@MockitoBean` | `org.springframework.test.context.bean.override.mockito` |
 | `AopTestUtils` | `org.springframework.test.util` |
-| `MongoDbReplicaSetConfiguration` | `dev.jbaby.fullstack4j.springboot.test` |
+| `MongoDbReplicaSetConfiguration`, `PostgreSqlConfiguration` | `dev.jbaby.fullstack4j.springboot.test` |
 | `@WicketTest` | `dev.jbaby.wicket.springboot.test` |
 | `WicketTester` | `org.apache.wicket.util.tester` |
 | `WicketTestkit` | `dev.jbaby.wicket.testkit` |
 | `locate` (static import from `Locator`) | `dev.jbaby.wicket.testkit.locator` |
 | `OatButton`, `OatSubmitButton` | `dev.jbaby.wicket.oat.components` |
-| `PageParameters` | `org.apache.wicket.request.mapper.parameter` |
 
 ## Architecture and traceability
 
 Copy `ArchitectureTests.java` and `SpecTraceabilityTests.java` from `assets/` into the root test
 package once per project, and adjust the `package` line and the application class name.
 
-- `slicesStayOutOfEachOthersInternals`: Spring Modulith's `verify()`. Fails on cycles between
-  slices, on any use of another slice's `internal` package (from the root too), and on
-  dependencies missing from `allowedDependencies`.
+- `componentsUseOnlyWhatOthersExpose`: Spring Modulith's `verify()`. Fails on cycles between
+  components, on any use of a type another component doesn't expose as a named interface (from
+  the root too), and on dependencies missing from `allowedDependencies`.
 - `followsTheFullstack4jRules`: `Fullstack4jRules` from the test starter, run with Taikai. It
   checks what `verify()` leaves alone and reports every violation in one run; the rules and
   their fixes are under [When the fullstack4j rules fail](#when-the-fullstack4j-rules-fail).
 - `documentsTheArchitecture`: writes PlantUML and AsciiDoc module docs to
   `target/spring-modulith-docs`.
-- `SpecTraceabilityTests`: one dynamic test per slice with requirements, failing on gaps and drift.
+- `SpecTraceabilityTests`: one dynamic test per component with requirements, failing on gaps and
+  drift.
 
 ## When verify fails
 
 | Failure | Meaning and fix |
 |---|---|
-| `Module 'x' depends on non-exposed type … within module 'y'` | `x` (or the root) uses something from `y.internal`. If `x` should react, publish an event. If it must ask, add an interface and records to `y`'s base package. Don't move documents or facades to the base package to make it pass. |
-| `Module 'x' depends on module 'y' via … Allowed targets: …` | `y` is missing from `x`'s `allowedDependencies`. Add it to `@ApplicationModule(allowedDependencies = …)` and record it in the root's `## Components`, but only if the dependency is intended. |
-| `Cycle detected` | Two slices depend on each other. Turn one direction into an event. |
-| `[ordering: requirements without a test]` … `R2.3` | Write the test for that id in that slice. While you apply several slices one by one, the ones you haven't reached yet show up here too; that's expected. |
+| `Module 'x' depends on non-exposed type … within module 'y'` | `x` (or the root) uses a type `y` doesn't expose. If `x` should react, listen to an event of `y`'s. If it must ask, call `y`'s control (`@NamedInterface("control")` on its package) and take a record from `y`'s entity, exposed with a type-level `@NamedInterface`. Never expose a document, JPA entity, repository or `y`'s boundary to make it pass. |
+| `Module 'x' depends on module 'y' via … Allowed targets: …` | The named interface is missing from `x`'s `allowedDependencies`. Add it (`"y :: control"`, `"y :: events"`) to `@ApplicationModule(allowedDependencies = …)` and record it in the root's `## Components`, but only if the dependency is intended. |
+| `Cycle detected` | Two components depend on each other. Turn one direction into an event. |
+| `[ordering: requirements without a test]` … `R2.3` | Write the test for that id in that component. While you apply several components one by one, the ones you haven't reached yet show up here too; that's expected. |
 | `[ordering: tests without a requirement]` … `R4.1` | A test names an id the spec doesn't have. Ask the user: declare it in the spec, or remove the test. |
 | `uuidRepresentation has not been specified` | The fullstack4j starter is missing from the pom, or a property overrides its `spring.mongodb.representation.uuid=standard` (see `setup.md`). |
-| `Cannot define class using reflection … As of Java 26` / `error while injecting object … Page` | The build runs on Java 26 or later. Switch to JDK 25 (see `setup.md`). |
+| `release version 21 not supported` / `Unsupported class file major version 65` | The build runs on a JDK older than 21. Switch to JDK 21 or later (see `setup.md`). |
 | A listener test sees no effect, or sees it only sometimes | The listener is asynchronous. Use `Scenario.publish(…).andWaitForStateChange(…)`, or call the target bean as shown under [Repeated delivery](#repeated-delivery). |
 | `Could not find a valid Docker environment` | Testcontainers needs a running Docker (or compatible) daemon. |
 | `Container startup failed for image mongo:8.0`, and the container log says `Linux kernel versions 6.19 and newer has a known incompatibility` | The kernel running Docker is between 6.19 and 7.0.13, which MongoDB 8 refuses (`uname -r`). Not a code problem: tell the user. Until the kernel is 7.0.14 or later, run the build with `FULLSTACK4J_TEST_MONGODB_IMAGE=mongo:7.0`. Don't switch to MongoDB 9.0 or 8.2; they start but have the same bug. |
@@ -402,16 +424,21 @@ violation looks deliberate, ask the user.
 
 | Violation | Meaning and fix |
 |---|---|
-| `… is in slice shared, which isn't named after a business capability` | The package is named after a technical layer (`web`, `shared`, `util`, `config`, …). Move its classes into the slice that owns the concept, or propose a new slice named after a business capability to the user. |
-| `… is in ordering.web, but below a slice there is only ordering.internal` | Move the class to `ordering` if other slices need it (see `layout.md`, What goes where), otherwise to `ordering.internal`. |
-| `… is in the base package of billing, but is no Wicket component, interface, record or enum` | A facade, helper or other class sits in the slice's public API. Move it to `billing.internal`. |
-| `Class <…> does not reside in a package '….*.internal..'` | A `@Document` is outside its slice's `internal`. Move it there. If another slice needs its data, publish an event or offer an interface with a record. |
-| `no classes that are in a slice's base package or assignable to org.apache.wicket.Component should depend on classes that are repositories …` | A page, or a type in a slice's base package, uses a repository, Spring Data or the MongoDB driver. Give the facade a method for it and call that. |
-| `… listens to …, which is a document` or `…, which isn't a record` | Listen to an event record from the publishing slice's base package. An event carries ids and values, never a document. |
-| `… creates com.acme.shop.ordering.OrderShipped, an event of ordering` | Only `ordering` may publish `OrderShipped`. To make `ordering` act, call an interface it offers (`layout.md`, Direct calls between slices). If none fits, ask the user whether the spec is missing an operation. |
-| `Field <…Page.order> has raw type a document or a record that isn't Serializable` | The page keeps a document between requests. Keep its id and load it through the facade or a `LoadableDetachableModel`. A field named `val$order` is a local variable captured by an anonymous component: capture the id instead. |
+| `… is in component shared, which isn't named after a business capability` | The package is named after a technical layer or an activity (`web`, `shared`, `util`, `config`, `ordermanagement`, …). Move its classes into the component that owns the concept, or propose a component named after a business capability to the user. With a shared page layout, name its component in `ArchitectureTests` (`layout.md`, The shared layout). |
+| `… is in ordering.web, but a business component holds only ordering.boundary, ordering.control and ordering.entity` | Move the class to the layer it belongs to (`layout.md`, What goes where). |
+| `… is in the base package of billing, which holds only its package-info.java` | Move the class into `billing.boundary`, `billing.control` or `billing.entity`. |
+| `… in control uses … in boundary` (or entity using control or boundary) | A lower layer reaches up. Move what it needs down, or let the boundary pass it in. |
+| `… uses …, the boundary of ordering` | Another component's boundary is off limits. Call `ordering`'s control instead, or link to its page by path. Only the shared layout's boundary is open to other boundaries. |
+| `… is an entity and uses … in the control of ordering` | An entity may use only other entities. Move the call into a control or the boundary. |
+| `… is annotated with @Transactional, which belongs in the boundary` (or `@PreAuthorize`, `@Scheduled`, a listener) | Move the annotation to the facade or listener in the boundary that calls this code. Control runs in the boundary's transaction. |
+| `Class <…> does not reside in a package '….*.entity..'` | A document, JPA entity or repository is outside its component's entity. Move it there. If another component needs its data, publish an event or answer through control with a record. |
+| `… is a Wicket component outside the boundary of billing` | Move the page or component into `billing.boundary`, its markup with it. |
+| `no classes that are assignable to org.apache.wicket.Component should depend on classes that are repositories or belong to Spring Data, JPA or the MongoDB driver` | A page uses a repository or the persistence API. Give the facade a method for it and call that. |
+| `… listens to …, which is a document` (or `a JPA entity`, or `which isn't a record`) | Listen to an event record from the publishing component's entity. An event carries ids and values, never a persistent object. |
+| `… creates com.acme.shop.ordering.entity.OrderShipped, an event of ordering` | Only `ordering` may publish `OrderShipped`. To make `ordering` act, call its control (`layout.md`, Calls between business components). If none fits, ask the user whether the spec is missing an operation. |
+| `Field <…Page.order> has raw type a document, a JPA entity or a record that isn't Serializable` | The page keeps a persistent object between requests. Keep its id and load it through the facade or a `LoadableDetachableModel`. A field named `val$order` is a local variable captured by an anonymous component: capture the id instead. |
 | `….OrdersPage.refresh() is annotated with @Transactional` (or a page with `@Component`, `@Async`, `@EventListener`) | Spring never manages a page, so the annotation does nothing. Move the work to the facade and call it from the page. |
-| `Classes should not have names matching .*(Service\|Impl\|Dto)` | Rename the class after what it holds or carries (`Orders`, `OrderSummary`). Update the spec's `## Operations` if it names the class. |
+| `Classes should not have names matching .*(Service\|Impl\|Manager\|Creator\|Control\|Dto)` | Rename the class after what it is about (`Orders`, `OrderBook`, `OrderSummary`). Update the spec's `## Operations` if it names the class. |
 | `No fields should be annotated with …Autowired` | Use constructor injection. Pages get beans through `@SpringBean`. |
 | `… the self-invocation bypasses the Spring proxy …` | A bean calls its own `@Transactional`, `@Async` or listener method, so the annotation doesn't apply to that call. Move the shared work into a private method and call that from both places. |
 | `Methods should not be annotated with org.junit.jupiter.api.Disabled` (or `Classes …`) | Make the test pass. If its requirement is gone, delete the test and ask the user about the spec. |

@@ -1,7 +1,7 @@
 package com.acme.shop;
 
-import com.acme.shop.ordering.internal.Order;
-import com.acme.shop.ordering.internal.Orders;
+import com.acme.shop.ordering.boundary.Orders;
+import com.acme.shop.ordering.entity.Order;
 import java.util.List;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.TestConfiguration;

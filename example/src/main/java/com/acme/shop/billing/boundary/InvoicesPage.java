@@ -1,7 +1,6 @@
-package com.acme.shop.billing;
+package com.acme.shop.billing.boundary;
 
-import com.acme.shop.billing.internal.Invoice;
-import com.acme.shop.billing.internal.Invoices;
+import com.acme.shop.billing.entity.Invoice;
 import org.apache.wicket.markup.html.WebPage;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.list.ListItem;

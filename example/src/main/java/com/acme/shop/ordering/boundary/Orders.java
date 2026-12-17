@@ -1,12 +1,17 @@
-package com.acme.shop.ordering.internal;
+package com.acme.shop.ordering.boundary;
 
-import com.acme.shop.ordering.OrderShipped;
+import com.acme.shop.ordering.entity.Order;
+import com.acme.shop.ordering.entity.OrderRepository;
+import com.acme.shop.ordering.entity.OrderShipped;
 import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
+/// The pages' entry point, one transaction per operation. Ordering has no
+/// logic another component calls, so it needs no control: the rules live on
+/// `Order`.
+@Component
 @Transactional
 public class Orders {
 

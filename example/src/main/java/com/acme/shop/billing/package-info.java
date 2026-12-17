@@ -7,9 +7,9 @@
 ///
 /// ## Requirements
 /// ### R1: Bill a shipped order
-/// - R1.1 — When an order is shipped, the slice shall raise an invoice
+/// - R1.1 — When an order is shipped, the component shall raise an invoice
 ///   for it.
-/// - R1.2 — If the shipped order has an invoice already, then the slice
+/// - R1.2 — If the shipped order has an invoice already, then the component
 ///   shall not raise a second one.
 ///   _(why: events are delivered at least once)_
 ///
@@ -23,7 +23,7 @@
 /// ## Out of scope
 /// - prices and payments
 /// - sending invoices to customers
-@ApplicationModule(displayName = "Billing", allowedDependencies = "ordering")
+@ApplicationModule(displayName = "Billing", allowedDependencies = "ordering :: events")
 package com.acme.shop.billing;
 
 import org.springframework.modulith.ApplicationModule;

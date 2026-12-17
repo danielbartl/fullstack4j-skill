@@ -1,6 +1,6 @@
 {
   "name": "fullstack4j",
-  "description": "The fullstack4j skill, the Wicket Oat skill it builds pages with, and the wicket-testkit skill for page tests.",
+  "description": "The fullstack4j skill, Adam Bien's BCE, brief and Java conventions skills it composes, the Wicket Oat and Shadwick skills it builds pages with, and the wicket-testkit skill for page tests.",
   "owner": {
     "name": "Daniel Bartl",
     "url": "https://github.com/danielbartl"
@@ -9,7 +9,103 @@
     {
       "name": "fullstack4j",
       "source": "./fullstack4j",
-      "description": "Build and change features in a fullstack4j application: declare a slice's spec, then make the code match it until ./mvnw verify is green.",
+      "description": "Build and change features in a fullstack4j application: declare a business component's spec, then make the code match it until ./mvnw verify is green.",
+      "category": "development"
+    },
+    {
+      "name": "bce",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AdamBien/airails.git",
+        "path": "bce/bce",
+        "ref": "main",
+        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
+      },
+      "description": "Boundary-control-entity: business components named after capabilities, each with a boundary facade, control and entity, and the rules for how they depend on each other.",
+      "author": {
+        "name": "Adam Bien",
+        "url": "https://adambien.blog"
+      },
+      "homepage": "https://airails.dev",
+      "repository": "https://github.com/AdamBien/airails",
+      "license": "MIT",
+      "keywords": [
+        "architecture",
+        "bce",
+        "business-components"
+      ],
+      "category": "development"
+    },
+    {
+      "name": "java-conventions",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AdamBien/airails.git",
+        "path": "java/java-conventions",
+        "ref": "main",
+        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
+      },
+      "description": "Java code conventions: modern Java, records, Markdown Javadoc, naming without technical suffixes, and test style.",
+      "author": {
+        "name": "Adam Bien",
+        "url": "https://adambien.blog"
+      },
+      "homepage": "https://airails.dev",
+      "repository": "https://github.com/AdamBien/airails",
+      "license": "MIT",
+      "keywords": [
+        "java",
+        "conventions",
+        "style"
+      ],
+      "category": "development"
+    },
+    {
+      "name": "system-brief",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AdamBien/airails.git",
+        "path": "bce/system-brief",
+        "ref": "main",
+        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
+      },
+      "description": "Capture a whole system as a system brief: mission, actors, the carving into capabilities, shared language and invariants, before any spec exists.",
+      "author": {
+        "name": "Adam Bien",
+        "url": "https://adambien.blog"
+      },
+      "homepage": "https://airails.dev",
+      "repository": "https://github.com/AdamBien/airails",
+      "license": "MIT",
+      "keywords": [
+        "requirements",
+        "briefs",
+        "capabilities"
+      ],
+      "category": "development"
+    },
+    {
+      "name": "capability-brief",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AdamBien/airails.git",
+        "path": "bce/capability-brief",
+        "ref": "main",
+        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
+      },
+      "description": "Capture one capability as a use case or user story complete enough to write its spec without another question.",
+      "author": {
+        "name": "Adam Bien",
+        "url": "https://adambien.blog"
+      },
+      "homepage": "https://airails.dev",
+      "repository": "https://github.com/AdamBien/airails",
+      "license": "MIT",
+      "keywords": [
+        "requirements",
+        "use-cases",
+        "user-stories"
+      ],
       "category": "development"
     },
     {
@@ -18,8 +114,8 @@
         "source": "git-subdir",
         "url": "https://github.com/danielbartl/wicket-oat.git",
         "path": "wicket-oat",
-        "ref": "v0.6.0",
-        "sha": "46e30e887f9249b6dfe67f71a67c4bd60121e94d"
+        "ref": "v0.8.0",
+        "sha": "871e9cab736c7a3a7939d613f7ba4bc98fc237f8"
       },
       "description": "Wicket Oat, the themeable component library for Apache Wicket: buttons, forms, cards, dialogs, tabs, toasts and themes.",
       "author": {
@@ -29,7 +125,39 @@
       "homepage": "https://github.com/danielbartl/wicket-oat",
       "repository": "https://github.com/danielbartl/wicket-oat",
       "license": "MIT",
-      "keywords": ["java", "wicket", "ui", "components", "themes"],
+      "keywords": [
+        "java",
+        "wicket",
+        "ui",
+        "components",
+        "themes"
+      ],
+      "category": "development"
+    },
+    {
+      "name": "shadwick",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/danielbartl/shadwick.git",
+        "path": "shadwick",
+        "ref": "v0.4.0",
+        "sha": "d14079866e2c7854878bc5bc16a086613bddf30e"
+      },
+      "description": "Shadwick, shadcn/ui's look for Apache Wicket: components with matching Java and HTML, forms, Ajax updates, tables, overlays, skins and localization.",
+      "author": {
+        "name": "Daniel Bartl",
+        "url": "https://github.com/danielbartl"
+      },
+      "homepage": "https://github.com/danielbartl/shadwick",
+      "repository": "https://github.com/danielbartl/shadwick",
+      "license": "Apache-2.0",
+      "keywords": [
+        "java",
+        "wicket",
+        "ui",
+        "components",
+        "shadcn"
+      ],
       "category": "development"
     },
     {
@@ -38,8 +166,8 @@
         "source": "git-subdir",
         "url": "https://github.com/danielbartl/wicket-testkit.git",
         "path": "wicket-testkit",
-        "ref": "v0.2.0",
-        "sha": "ec7909ef72a6cf565322d8d1df4bac0e0ee428f0"
+        "ref": "v0.5.0",
+        "sha": "be3822effef52d2766f3cba304d8929f11937763"
       },
       "description": "wicket-testkit, test helpers for Apache Wicket: locate components by type, wicket:id, label, model object and row instead of WicketTester paths, fill in forms, and compare rows with example tables.",
       "author": {
@@ -49,7 +177,13 @@
       "homepage": "https://danielbartl.github.io/wicket-testkit/",
       "repository": "https://github.com/danielbartl/wicket-testkit",
       "license": "Apache-2.0",
-      "keywords": ["java", "wicket", "testing", "wickettester", "page-objects"],
+      "keywords": [
+        "java",
+        "wicket",
+        "testing",
+        "wickettester",
+        "page-objects"
+      ],
       "category": "development"
     }
   ]

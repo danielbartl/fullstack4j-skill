@@ -1,4 +1,4 @@
-package com.acme.shop.billing.internal;
+package com.acme.shop.billing.entity;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 
