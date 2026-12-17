@@ -32,21 +32,29 @@ class InvoicesTests {
 
     @Test
     @DisplayName("R1.1 a shipped order gets an invoice")
-    void shippedOrderIsBilled(Scenario scenario) {
-        scenario.publish(new OrderShipped("order-1"))
-            .andWaitForStateChange(invoices::all, all -> !all.isEmpty())
+    void givenNoInvoices_whenAnOrderShips_thenItIsInvoiced(Scenario scenario) {
+        // given no invoices
+
+        // when
+        var shipped = scenario.publish(new OrderShipped("order-1"));
+
+        // then
+        shipped.andWaitForStateChange(invoices::all, all -> !all.isEmpty())
             .andVerify(all -> assertThat(all).extracting(Invoice::orderId).containsExactly("order-1"));
     }
 
     @Test
     @DisplayName("R1.2 an order shipped twice is billed once")
-    void orderIsBilledOnce() {
-        // through the Spring proxy the listener runs asynchronously, so
+    void givenAnInvoicedOrder_whenItsShipmentIsDeliveredAgain_thenItKeepsOneInvoice() {
+        // given: through the Spring proxy the listener runs asynchronously, so
         // deliver the event twice to the bean itself, one after the other
         Invoices listener = AopTestUtils.getTargetObject(invoices);
         listener.on(new OrderShipped("order-1"));
+
+        // when
         listener.on(new OrderShipped("order-1"));
 
-        assertThat(invoices.all()).hasSize(1);
+        // then
+        assertThat(invoices.all()).extracting(Invoice::orderId).containsExactly("order-1");
     }
 }

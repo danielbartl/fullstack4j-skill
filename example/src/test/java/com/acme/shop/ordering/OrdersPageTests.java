@@ -26,6 +26,8 @@ import org.springframework.context.annotation.Import;
 @Import(MongoDbReplicaSetConfiguration.class)
 class OrdersPageTests {
 
+    static final List<Order.Line> ONE_WIDGET = List.of(new Order.Line("Widget", 1));
+
     @Autowired Orders orders;
     @Autowired OrderRepository repository;
 
@@ -35,27 +37,32 @@ class OrdersPageTests {
     }
 
     @Test
-    void listsOpenOrders(WicketTester tester) {
-        var kit = WicketTestkit.of(tester);
-        orders.place("ACME", List.of(new Order.Line("Widget", 1)));
+    void givenAnOpenOrder_whenTheOrdersPageOpens_thenItListsTheOrdersCustomer(WicketTester tester) {
+        // given
+        orders.place("ACME", ONE_WIDGET);
 
+        // when
         tester.startPage(OrdersPage.class);
 
+        // then
         tester.assertRenderedPage(OrdersPage.class);
-        kit.assertRows(locate(ListView.class).withId("orders"), """
+        WicketTestkit.of(tester).assertRows(locate(ListView.class).withId("orders"), """
             | customer |
             | ACME     |
             """);
     }
 
     @Test
-    void shipsAnOrderFromTheList(WicketTester tester) {
+    void givenAnOpenOrderOnThePage_whenTheUserShipsIt_thenTheListUpdatesAndTheOrderIsNoLongerOpen(WicketTester tester) {
+        // given
         var kit = WicketTestkit.of(tester);
-        var order = orders.place("ACME", List.of(new Order.Line("Widget", 1)));
+        var order = orders.place("ACME", ONE_WIDGET);
         tester.startPage(OrdersPage.class);
 
+        // when
         kit.click(locate(OatButton.class).withId("ship").inRowOf(order));
 
+        // then
         kit.assertOnAjaxResponse(locate(WebMarkupContainer.class).withId("list"));
         assertThat(orders.open()).isEmpty();
     }
