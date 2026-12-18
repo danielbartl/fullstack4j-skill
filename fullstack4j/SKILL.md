@@ -224,6 +224,14 @@ capability brief.
      Then replace the in-memory body with entities, repositories and control. Keep the pages, the
      mounts, the facade's signatures and `SampleData`; switch the skin back to the application's
      own once no BC is a sketch.
+     **A BC that is already built** and gets more requirements: first change only the signatures and
+     records the new requirements need, without their logic, in every caller and in the tests and
+     `SampleData` too. The old tests must be green again with nothing but the new argument or field
+     changed in them (only `SpecTraceabilityTests` still names the new ids). One that needs more than
+     that shows an old promise breaking, so ask. Then go test first, as above. A record other BCs see
+     changes their code and tests in the same step, even when their own turn comes later. A new
+     column gets a new migration, which also decides what existing rows get
+     ([references/layout.md](references/layout.md), The schema).
      **An event another BC doesn't publish yet**: create its record in that BC's `entity`, exposed
      as `events`, and add `"<bc> :: events"` to `allowedDependencies` in the same change
      ([references/spec.md](references/spec.md), Listening components).
