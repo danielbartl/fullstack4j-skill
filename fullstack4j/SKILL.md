@@ -195,7 +195,9 @@ capability brief.
    [references/spec.md](references/spec.md). When extending, add new ids and never renumber or
    reuse old ones.
 5. **For a new BC**, create its package with only the `package-info.java`, including the
-   `@ApplicationModule` annotation. Write no other code in this mode.
+   `@ApplicationModule` annotation. Write no other code in this mode. An event or control that
+   another BC doesn't have yet goes under `## Events` or `## Calls`, but not yet into
+   `allowedDependencies`: that would fail the tests of finished BCs too. `apply` adds it.
 6. **Update the root `package-info.java`** if BCs now listen to or call each other
    (`## Components`) or if a new shared term appears (`## Ubiquitous language`). A system brief
    seeds it (see `spec.md`).
@@ -217,9 +219,14 @@ capability brief.
      **A sketched BC** already has its facade, and keeps most rules in memory, so its tests may pass the
      first time they run. A test nobody saw fail proves little: break the rules they are about in
      the sketch (drop a check, the order, a `@PreAuthorize`), see those tests fail, and undo it.
+     To let the tests start empty, give the sketch a stand-in for the repository
+     ([references/testing.md](references/testing.md), Requirement tests).
      Then replace the in-memory body with entities, repositories and control. Keep the pages, the
      mounts, the facade's signatures and `SampleData`; switch the skin back to the application's
      own once no BC is a sketch.
+     **An event another BC doesn't publish yet**: create its record in that BC's `entity`, exposed
+     as `events`, and add `"<bc> :: events"` to `allowedDependencies` in the same change
+     ([references/spec.md](references/spec.md), Listening components).
      **The first BC with data** in a project without a persistence add-on: ask the user which
      database the whole system gets, unless the root `package-info.java` or a brief says so.
      Suggest PostgreSQL with JPA, and say when MongoDB fits better
@@ -231,6 +238,11 @@ capability brief.
      to declare it (`/fullstack4j new`) or delete it.
 4. Run `./mvnw verify` again. Repeat steps 3 and 4 at most three times; after that, report what
    is still failing, quoting the actual output.
+5. **Compare the BC's pages with its spec.** A test proves what the component does, not that a page
+   offers nothing else: a requirement says pages of 20, its test passes, and a "Rows per page"
+   picker left from the sketch still shows 50. Go through every control, column and URL parameter
+   of each page, and look for a requirement it contradicts. Report what you find and let the user
+   decide whether the page or the spec changes.
 
 When `new` declared several BCs, apply them one at a time, starting with the BCs others call or
 listen to. While you work on one, run just its tests for quick feedback
@@ -300,6 +312,7 @@ there. Details, naming and code shapes are in [references/layout.md](references/
   events they need. Nothing got a `@NamedInterface` just to silence `verify()`.
 - Every public facade method has a caller in main code (a page, a listener, a tool), and sample
   data stays in test code.
+- No page offers what the spec rules out, or you reported it.
 - The spec still describes what the code does. Anything you found that the spec doesn't cover is
   in your report as a question for the user, not quietly added.
 
