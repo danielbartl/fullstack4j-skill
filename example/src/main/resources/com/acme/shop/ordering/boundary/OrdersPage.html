@@ -14,6 +14,15 @@
             <button wicket:id="ship">Ship</button>
         </li>
     </ul>
+
+    <h2>Place an order</h2>
+    <form wicket:id="place">
+        <div wicket:id="feedback"></div>
+        <label>Customer <input wicket:id="customer"></label>
+        <label>Product <input wicket:id="product"></label>
+        <label>Quantity <input type="number" wicket:id="quantity"></label>
+        <button type="submit">Place</button>
+    </form>
 </main>
 </body>
 </html>

@@ -20,7 +20,9 @@ separate `specs/` folder and no Markdown copy to keep in sync.
 - [Calls to control](#calls-to-control) (offering and using them)
 - [The system doc in the root package](#the-system-doc-in-the-root-package)
 - [From briefs to specs](#from-briefs-to-specs)
+- [From a sketch to a spec](#from-a-sketch-to-a-spec)
 - [What the build checks](#what-the-build-checks)
+- [What the system document reads](#what-the-system-document-reads)
 
 ## A complete spec
 
@@ -240,7 +242,9 @@ line is the source.
 ## From briefs to specs
 
 Before a spec exists, the `system-brief` and `capability-brief` skills (airails) may have run the
-stakeholder interview. Their output maps onto fullstack4j like this:
+stakeholder interview. Their output lives in `docs/briefs/`, as `system-brief.md` and
+`<component>-brief.md` (`<component>-<addition>-brief.md` for an addition to an existing one), so
+the system document finds them. It maps onto fullstack4j like this:
 
 | System brief | fullstack4j |
 |---|---|
@@ -263,8 +267,25 @@ stakeholder interview. Their output maps onto fullstack4j like this:
 | Decisions | `## Decisions` |
 | Open issues | the only questions `/fullstack4j new` still asks |
 
-The briefs end by handing off to `/sbce new`; in a fullstack4j project run `/fullstack4j new`
-with the brief instead.
+The briefs end by handing off to `/sbce new`; in a fullstack4j project run `/fullstack4j sketch`
+with the brief, or `/fullstack4j new` to skip the sketch. Keep the briefs after the spec exists:
+they hold the why that the spec leaves out, and the document shows them.
+
+## From a sketch to a spec
+
+A sketch (`layout.md`, A sketch) already answers most of what `new` asks:
+
+| Sketch | The spec |
+|---|---|
+| Each public facade method | an operation, with that method; ask whether a screen needs it before declaring it |
+| The records the pages show | `## Entities` |
+| A form's checks (a required field, a range) | `If … then` requirements |
+| A screen state that matters: the empty list, a refused action, what one role sees and another doesn't | a requirement, proved by a page test with WicketTester |
+| `@PreAuthorize` on a method | `While`/`If` requirements about who may do it |
+| What the user changed while clicking through | the brief first, then the spec |
+
+The spec has no section for screens. A screen is one way to reach the operations; what matters
+about it becomes a requirement, and the sketch's pages stay as they are.
 
 ## What the build checks
 
@@ -276,4 +297,29 @@ the tests under the same package in `src/test/java`:
 - an id in a test that the spec doesn't have is **drift**: "tests without a requirement".
 
 Either one fails the build. Operations and entities are not checked mechanically; keeping them
-in step with the code is your job during `apply`.
+in step with the code is your job during `apply`. The fullstack4j rules check one direction from
+the code: every public method of a facade has a caller in main code.
+
+## What the system document reads
+
+`./mvnw verify -Dfullstack4j.docs` writes the system document (`setup.md`) from:
+
+- the system brief: its `## System` lines `- mission:` and `- vision:`, `## Capabilities` (``1.
+  `name` — new — what it does``), `## Actors`, `## Success measures`, `## Language`,
+  `## Interactions`, `## Invariants`, `## Decisions`, `## Open issues`;
+- each capability brief: shown whole, and its `## Open issues` on the gaps page;
+- the root doc: the `>` line when there is no system brief, `## Components`,
+  `## Ubiquitous language`, `## System invariants`, `## Decisions`, `## Stack`;
+- each spec: the `# Title`, the `>` line, `## Operations`, the requirement groups and statements,
+  `## Entities`, `## Out of scope`;
+- the tests: a requirement is proved when a test in the component's test package whose display
+  name starts with its id passes.
+
+Each capability gets a status: **planned** (in the system brief, no code yet), **sketched** (code,
+and a spec whose `>` line starts with `Sketch:`), **no spec** (code without requirements),
+**specified** (requirements, not all proved) or **built** (every requirement proved). With a
+system brief, its capabilities are the capabilities; the other components are listed around
+them.
+
+So the document is right when the briefs and specs follow these formats; a section with another
+name is left out.

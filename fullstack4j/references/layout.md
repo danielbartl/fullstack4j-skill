@@ -5,6 +5,7 @@
 - [What goes where](#what-goes-where)
 - [Naming](#naming)
 - [The facade](#the-facade)
+- [A sketch](#a-sketch)
 - [Control](#control)
 - [Documents, JPA entities and repositories](#documents-jpa-entities-and-repositories)
 - [Pages, markup and mounts](#pages-markup-and-mounts)
@@ -121,6 +122,93 @@ public class Orders {
   `@Transactional`, `@PreAuthorize`, listeners and `@Scheduled` belong in the boundary only.
 - The facade may hand documents and JPA entities to its own BC's pages. It never hands them to
   other BCs.
+
+## A sketch
+
+`/fullstack4j sketch` writes the boundary first, so people click through the screens before the
+logic exists. A sketch is real code in the BC's real places; only the facade's body is
+temporary:
+
+```java
+package com.acme.shop.ordering.boundary;
+
+// sketch: keeps the orders in memory until the component is applied
+@Component
+public class Orders {
+
+    private final Clock clock;
+    private final Map<Long, Order> orders = new ConcurrentHashMap<>();
+    private final AtomicLong ids = new AtomicLong();
+
+    Orders(Clock clock) {
+        this.clock = clock;
+    }
+
+    public List<Order> open() {
+        return orders.values().stream().filter(Order::isOpen)
+            .sorted(Comparator.comparing(Order::placedAt)).toList();
+    }
+
+    @PreAuthorize("hasRole('CLERK')")
+    public Order place(String customer, List<Order.Line> lines) {
+        var order = new Order(ids.incrementAndGet(), customer, lines, clock.instant(), null);
+        orders.put(order.id(), order);
+        return order;
+    }
+}
+```
+
+- **The spec says it is a sketch**: the BC's `package-info.java` holds only its title, a
+  `> Sketch: <the brief's one-liner>` line, and `@ApplicationModule`. `new` replaces it with the
+  spec; until then the system document shows the BC as sketched.
+- **The methods are the real ones**: the names, parameters and return types `new` will turn into
+  operations. Pages call them as they will call the real facade.
+- **The records the pages show** live in `entity`, as records. `apply` turns them into documents
+  or JPA entities, or keeps them as records the facade maps to.
+- **State lives where the real logic will**: in the facade when only its pages use it, in
+  `control` when other BCs will call it (expose that control as usual).
+- **Time comes from a `Clock` bean** (a `ClockConfiguration` in the root package), so sample data
+  can give records believable dates.
+- **Authorization is real** from the start: `@PreAuthorize` on the facade, as it will stay. The
+  sketch's `SecurityConfiguration` may keep its accounts in an `InMemoryUserDetailsManager` until
+  the BC that owns users is applied.
+- **No persistence**: no repository, no persistence add-on, no Flyway. A project of sketches
+  needs no database.
+- **The skin** is Shadwick's `Skin.SKETCH`, which looks hand-drawn so nobody mistakes the sketch
+  for the product. Read it from a property, so `apply` switches it back in one place:
+
+```java
+@Component
+public class WicketApplication extends WebApplication {
+
+    private final Skin skin;
+
+    WicketApplication(@Value("${app.skin:vega}") String skin) {
+        this.skin = Skin.valueOf(skin.toUpperCase());
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        Shadwick.install(this).setSkin(skin);
+    }
+}
+```
+
+```properties
+# a sketch: the hand-drawn skin until the components are applied
+app.skin=sketch
+```
+
+The fullstack4j rules hold from the first sketch: pages reach data only through the facade, and
+every public facade method needs a caller, so a method no screen uses shows up before it becomes
+an operation.
+
+**What `apply` changes**: the facade's body (it calls repositories and control, opens the
+transaction with `@Transactional`, publishes the events), the records that become documents or
+JPA entities, and the comment that says it is a sketch. **What stays**: the pages and their
+markup, the mounts, the facade's signatures, the authorization, and `SampleData`, which then
+fills the real database.
 
 ## Control
 

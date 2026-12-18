@@ -1,0 +1,5 @@
+# The shop's own words, for Datafaker: faker.resolve("ordering.product")
+en:
+  faker:
+    ordering:
+      product: ["Widget", "Gadget", "Gizmo", "Sprocket", "Stapler", "Flux capacitor"]
