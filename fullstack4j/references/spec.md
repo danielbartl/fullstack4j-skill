@@ -103,7 +103,10 @@ Below the doc comes the module annotation:
 `allowedDependencies` lists the named interfaces of other components this one may use: `{}` for
 none, `"ordering :: events"` to listen to `OrderShipped`, `"ordering :: control"` and
 `"ordering :: summaries"` to call `ordering`'s control and read its records. Keep it exact.
-`verify()` then fails on any dependency nobody declared.
+`verify()` then fails on any dependency nobody declared. It also fails on a named interface that
+doesn't exist (`No named interface named 'events' found!`), and so do the tests of components
+that are finished. So while the other component lacks the event or the control, name it only in the
+spec; `apply` adds the dependency together with the type.
 
 A spec says *what* the component promises, never *how*: no class names beyond the operation's
 method and the entity names, no MongoDB, JPA, Wicket or Spring terms, no field-by-field data
@@ -184,6 +187,13 @@ package com.acme.shop.billing;
 
 Events are delivered at least once, so a listening component almost always needs an `If … then`
 statement for a repeated delivery.
+
+**When the publisher isn't built yet**, build it first if you can. If the listener comes first,
+its `apply` creates the event's record in the publisher's `entity`, with
+`@NamedInterface("events")` and the data the listener needs, and only then adds
+`"ordering :: events"` to `allowedDependencies`. Until the publisher is built, only tests publish
+the event. Say so in your report, and record the event under the root's `## Components`: that is
+where `new` for the publisher finds it, to declare it there.
 
 ## Calls to control
 

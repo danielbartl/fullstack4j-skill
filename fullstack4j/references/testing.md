@@ -158,6 +158,10 @@ class OrdersTests {
   (`OrderBookTests`), each id where the spec puts it.
 - Start every test from an empty collection or table (`deleteAll()` in `@BeforeEach`). Tests
   share one database container per Spring context.
+- A sketch has no repository to reset, but its tests come before the real one. Until then, add an
+  interface with the repository's name and place and only `void deleteAll()`, implemented by
+  whatever holds the sketch's records. The real repository replaces it, and the tests stay as
+  they are.
 - An id may have more than one test when one statement needs several cases. Each of them starts
   with the same id.
 
@@ -258,6 +262,21 @@ void givenAnInvoicedOrder_whenItsShipmentIsDeliveredAgain_thenItKeepsOneInvoice(
 
     // then
     assertThat(invoices.all()).extracting(Invoice::orderId).containsExactly("order-1");
+}
+```
+
+The bean itself has no transaction either. That is enough for this listener, which only calls the
+repository. A listener that changes a JPA entity it loaded, or reads with `@Lock`, needs the
+transaction Spring Modulith would open. Without it, the change is silently not saved, or the read
+fails with `No active transaction`. Deliver the event in a transaction of its own then, with a
+helper every delivery goes through:
+
+```java
+@Autowired TransactionTemplate transactions;
+
+private void deliver(OrderShipped event) {
+    Invoices listener = AopTestUtils.getTargetObject(invoices);
+    transactions.executeWithoutResult(transaction -> listener.on(event));
 }
 ```
 
@@ -573,6 +592,7 @@ its page is missing, refused or redirected. Its message names the persona, the p
 | `@ApplicationModuleTest`, `Scenario` | `org.springframework.modulith.test` |
 | `@MockitoBean` | `org.springframework.test.context.bean.override.mockito` |
 | `AopTestUtils` | `org.springframework.test.util` |
+| `TransactionTemplate` | `org.springframework.transaction.support` |
 | `catchThrowable` (static import from `Assertions`) | `org.assertj.core.api` |
 | `MongoDbReplicaSetConfiguration`, `PostgreSqlConfiguration` | `dev.jbaby.fullstack4j.springboot.test` |
 | `@WicketTest` | `dev.jbaby.wicket.springboot.test` |
@@ -603,6 +623,8 @@ package once per project, and adjust the `package` line and the application clas
 |---|---|
 | `Module 'x' depends on non-exposed type … within module 'y'` | `x` (or the root) uses a type `y` doesn't expose. If `x` should react, listen to an event of `y`'s. If it must ask, call `y`'s control (`@NamedInterface("control")` on its package) and take a record from `y`'s entity, exposed with a type-level `@NamedInterface`. Never expose a document, JPA entity, repository or `y`'s boundary to make it pass. |
 | `Module 'x' depends on module 'y' via … Allowed targets: …` | The named interface is missing from `x`'s `allowedDependencies`. Add it (`"y :: control"`, `"y :: events"`) to `@ApplicationModule(allowedDependencies = …)` and record it in the root's `## Components`, but only if the dependency is intended. |
+| `No named interface named 'events' found!` | A component's `allowedDependencies` names an interface the other component doesn't have yet. Create the event's record there, or leave the dependency out until you do (`spec.md`, Listening components). |
+| `No active transaction` in a listener's test | The test calls the bean itself, without the transaction the listener gets from Spring Modulith. Use the `deliver` helper under [Repeated delivery](#repeated-delivery). |
 | `Cycle detected` | Two components depend on each other. Turn one direction into an event. |
 | `[ordering: requirements without a test]` … `R2.3` | Write the test for that id in that component. While you apply several components one by one, the ones you haven't reached yet show up here too; that's expected. |
 | `[ordering: tests without a requirement]` … `R4.1` | A test names an id the spec doesn't have. Ask the user: declare it in the spec, or remove the test. |
