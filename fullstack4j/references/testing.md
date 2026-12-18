@@ -376,9 +376,8 @@ class OrdersPageTests {
 
 - `inRowOf(order)` finds the row whose element equals the order. MongoDB documents are records,
   so that works as long as every field reads back unchanged; a JPA entity needs
-  `inRowOf(Order.class, o -> o.getId().equals(id), "has id " + id)`. MongoDB keeps an `Instant` only to the
-  millisecond, so for a document with a timestamp set, match the row by id:
-  `inRowOf(Order.class, o -> o.id().equals(id), "has id " + id)`.
+  `inRowOf(Order.class, o -> o.id().equals(id), "has id " + id)`. MongoDB keeps an `Instant` only
+  to the millisecond, so match a document with a timestamp set by its id too.
 - `assertRows` compares a list's rows with a table whose header names the `wicket:id`s to read,
   in the order the page shows them. When the order matters, sort in the query.
 - Every locator has to match exactly one component. For "none", use `kit.assertCount(locator, 0)`.
@@ -608,6 +607,10 @@ package once per project, and adjust the `package` line and the application clas
 | `[ordering: requirements without a test]` … `R2.3` | Write the test for that id in that component. While you apply several components one by one, the ones you haven't reached yet show up here too; that's expected. |
 | `[ordering: tests without a requirement]` … `R4.1` | A test names an id the spec doesn't have. Ask the user: declare it in the spec, or remove the test. |
 | `uuidRepresentation has not been specified` | The fullstack4j starter is missing from the pom, or a property overrides its `spring.mongodb.representation.uuid=standard` (see `setup.md`). |
+| `Schema validation: missing table [event_publication]`, or `relation "event_publication" does not exist` | The migration with Spring Modulith's table is missing (`layout.md`, The schema). |
+| `Schema validation: missing table`, `missing column` or `wrong column type` | An entity and the migrations disagree. Add a migration, or correct the one you haven't shared yet. `missing sequence [orders_seq]`: the entity says `@GeneratedValue` without `strategy = GenerationType.IDENTITY`. After you renamed or deleted a migration, run `./mvnw clean verify`: the old file is still in `target/classes`. |
+| `LazyInitializationException` on a page | The page reads a list its facade didn't load. Put `@EntityGraph(attributePaths = …)` on the repository's query (`layout.md`, Entities on pages). |
+| `Failed to determine a suitable driver class`, or no connection to `localhost:27017` | The test starts the application without a database. Import `PostgreSqlConfiguration` or `MongoDbReplicaSetConfiguration` (`setup.md`, The first database). |
 | `release version 21 not supported` / `Unsupported class file major version 65` | The build runs on a JDK older than 21. Switch to JDK 21 or later (see `setup.md`). |
 | A listener test sees no effect, or sees it only sometimes | The listener is asynchronous. Use `Scenario.publish(…).andWaitForStateChange(…)`, or call the target bean as shown under [Repeated delivery](#repeated-delivery). |
 | `Could not find a valid Docker environment` | Testcontainers needs a running Docker (or compatible) daemon. |

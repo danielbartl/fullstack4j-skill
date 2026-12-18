@@ -5,6 +5,7 @@
 - [Generate the project](#generate-the-project)
 - [The JDK](#the-jdk)
 - [The pom](#the-pom)
+- [The first database](#the-first-database)
 - [The databases in tests and while developing](#the-databases-in-tests-and-while-developing)
 - [The root package](#the-root-package)
 - [Sample data, screenshots and the system document](#sample-data-screenshots-and-the-system-document)
@@ -28,6 +29,23 @@ pick one database, `data-mongodb` (Spring Data MongoDB) or `data-jpa` (Spring Da
 PostgreSQL), and one UI library, `wicket-oat` or `shadwick`. The generator turns them into the
 add-ons below. Don't pick Wicket, Spring Modulith or Testcontainers as well: the starters and their
 add-ons bring them.
+
+**To start with sketches**, pick no database: a sketch keeps its records in memory, and the first
+`apply` adds one ([The first database](#the-first-database)). Take `shadwick` for the sketch skin,
+and `security` for the personas: `-d dependencies=fullstack4j,shadwick,security`. The generator then
+creates no `TestShopApplication`, and its `HELP.md` asks for a database; ignore that, and write the
+class yourself in the root test package:
+
+```java
+class TestShopApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.from(ShopApplication::main)
+            .with(SampleData.class, SketchToolbar.class)
+            .run(args);
+    }
+}
+```
 
 Then check the pom against [The pom](#the-pom). A generator that still produces the starters 0.7.x
 (a `<version>0.7.…</version>` on `fullstack4j-spring-boot-starter`, no `fullstack4j-dependencies`)
@@ -148,6 +166,31 @@ starters, and add the MongoDB and Wicket Oat add-ons, which 0.7 brought by itsel
 to Spring Boot 4.2, and replace a `[25,26)` JDK check with the one above. The code then moves from
 `internal` to boundary, control and entity (`layout.md`); the fullstack4j rules list every class
 still in the old place.
+
+## The first database
+
+A project of sketches gets its database when the first BC with data is applied. It is one database
+for the whole system, so the user chooses, once:
+
+- **PostgreSQL with JPA**, the suggestion when nothing speaks against it: records that refer to each
+  other, rules the database should guard (a name that is taken once), lists that filter and count.
+- **MongoDB**, when each record is read and written as a whole, with its parts inside, and its shape
+  changes often or differs from one to the next.
+
+The choice decides the type of the ids: `Long` with JPA, `String` with MongoDB. A sketch uses
+`Long` unless the user already chose MongoDB; choosing it later changes the ids in the facade's
+signatures, the pages and `SampleData` of every sketch, so say that when you ask.
+
+Then, once for the project:
+
+1. Add the add-on's dependencies ([The pom](#the-pom)).
+2. With JPA, write the first migration and the settings (`layout.md`, The schema).
+3. Pass `PostgreSqlConfiguration.class` or `MongoDbReplicaSetConfiguration.class` to `.with(…)` in
+   `TestShopApplication`, and import it in every test that starts the application, the page tests of
+   other sketches and `ScreenTourTests` included: the application now needs a database to start.
+4. Note the choice in the root `package-info.java`, under `## Stack`.
+
+The BCs that are still sketches stay in memory until it is their turn.
 
 ## The databases in tests and while developing
 

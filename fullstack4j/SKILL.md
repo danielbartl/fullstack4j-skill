@@ -111,8 +111,8 @@ Follow `java-conventions`, except where Spring Boot and Wicket need otherwise:
 - **Logging is SLF4J** (`LoggerFactory.getLogger`), which Spring Boot configures, not
   `System.Logger`.
 - **The application class keeps Spring Boot's `public static void main(String[] args)`**.
-- **Framework getters stay**: Wicket's `getModelObject()`, and getters on JPA entities, which
-  Hibernate reads. Records and your own types follow the record-style names.
+- **Framework getters stay**: Wicket's `getModelObject()`. Records and your own types follow the
+  record-style names (`customer()`), JPA entities too: Hibernate reads their fields.
 - **Tests carry the requirement id** in `@DisplayName`, one test per id (see
   [references/testing.md](references/testing.md)), rather than one parameterized test per group.
 - **Tests read as the system's executable spec**: named `givenX_whenY_thenZ` in the domain's
@@ -217,10 +217,14 @@ capability brief.
      **A sketched BC** already has its facade, and keeps most rules in memory, so its tests may pass the
      first time they run. A test nobody saw fail proves little: break the rules they are about in
      the sketch (drop a check, the order, a `@PreAuthorize`), see those tests fail, and undo it.
-     Then replace the in-memory body with entities, repositories and control, and add the
-     persistence add-on and its schema if the project has none yet. Keep the pages, the mounts, the
-     facade's signatures and `SampleData`; switch the skin back to the application's own once no BC
-     is a sketch.
+     Then replace the in-memory body with entities, repositories and control. Keep the pages, the
+     mounts, the facade's signatures and `SampleData`; switch the skin back to the application's
+     own once no BC is a sketch.
+     **The first BC with data** in a project without a persistence add-on: ask the user which
+     database the whole system gets, unless the root `package-info.java` or a brief says so.
+     Suggest PostgreSQL with JPA, and say when MongoDB fits better
+     ([references/setup.md](references/setup.md), The first database, which also lists what to
+     change).
    - **Code to spec:** a public method on the BC's facade or control with no operation, a test
      naming an id the spec doesn't have, or a document or JPA entity missing from
      `## Entities`. Don't add it to the spec yourself. Report it and let the user decide whether
