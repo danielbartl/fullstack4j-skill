@@ -39,12 +39,21 @@ JavaScript build.
 
 ## What the skill does
 
+- **`/fullstack4j sketch <component>`** turns a capability brief into clickable screens before any
+  logic exists: the real pages in Shadwick's hand-drawn skin, over a facade that keeps its
+  records in memory, with sample data from Datafaker and a toolbar to switch persona. Given the
+  system brief, it sketches the app map first.
 - **`/fullstack4j new <feature>`** asks you about the feature until the rules are clear, proposes
   which business components it belongs to, and writes the spec into the component's
   `package-info.java`: its operations, numbered requirements in EARS, events, entities and what's
-  out of scope. No code yet. Given a capability brief, it asks only the brief's open issues.
+  out of scope. No code yet. Given a capability brief, it asks only the brief's open issues; given
+  a sketch, it turns its facade methods, records and screen states into the spec.
 - **`/fullstack4j apply <component>`** writes a test for every requirement id, then the code, and runs
   `./mvnw verify` until it is green. After three rounds it stops and shows you what still fails.
+  A sketched component keeps its pages and sample data; only the facade's body changes.
+- **`/fullstack4j doc`** writes the system document: a static site for stakeholders, developers
+  and architects, built from the briefs, the specs, the test results and the screenshots, with
+  what is planned, sketched, specified or built, and the gaps.
 - For any other change in a fullstack4j project, it applies the same rules without being asked.
 
 A spec looks like this, and every `R…` id in it has a test with that id in its `@DisplayName`:
@@ -116,8 +125,8 @@ Install the skill for your UI add-on next to it: `claude plugin install wicket-o
 ([Wicket Oat](https://github.com/danielbartl/wicket-oat) 0.8.0) or
 `claude plugin install shadwick@fullstack4j` ([Shadwick](https://github.com/danielbartl/shadwick)
 0.4.0). To run the stakeholder interview before a spec exists, install
-`system-brief@fullstack4j` and `capability-brief@fullstack4j`; their briefs are a finished input
-for `/fullstack4j new`.
+`system-brief@fullstack4j` and `capability-brief@fullstack4j`, and keep their briefs in
+`docs/briefs/`; they are a finished input for `/fullstack4j sketch` and `/fullstack4j new`.
 
 Skills maintained elsewhere are pinned to a commit in the marketplace, so they move only when this
 repository moves them. A weekly job opens an issue when one of them changed upstream.
@@ -151,9 +160,9 @@ point them at the `fullstack4j/` folder, or copy it to wherever your agent looks
 fullstack4j/            the skill, and the plugin
 ├── .claude-plugin/
 │   └── plugin.json     plugin metadata, bce, java-conventions and wicket-testkit as dependencies
-├── SKILL.md            rules and the new/apply workflow
+├── SKILL.md            rules and the sketch/new/apply/doc workflow
 ├── references/         spec format, component layout, testing, project setup
-└── assets/             ArchitectureTests, SpecTraceabilityTests
+└── assets/             ArchitectureTests, SpecTraceabilityTests, ScreenTourTests
 example/                the shop from the screenshots, built with the skill's rules
 docs/screenshots/
 .github/workflows/      the example's build, and the weekly check of the pinned skills
@@ -178,8 +187,12 @@ You need JDK 21 or later and Docker.
 
 ```bash
 cd example
-./mvnw verify                  # 17 tests: requirements, pages, architecture, spec traceability
-./mvnw spring-boot:test-run    # http://localhost:8080 on a throwaway MongoDB, with demo orders
+./mvnw verify                  # 19 tests: requirements, pages, architecture, spec traceability
+./mvnw spring-boot:test-run    # http://localhost:8080 on a throwaway MongoDB, with sample orders
+
+# the system document in target/fullstack4j-docs, with screenshots; install the browser once:
+./mvnw exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
+./mvnw verify -Dfullstack4j.docs
 ```
 
 ## Related

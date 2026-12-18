@@ -7,6 +7,7 @@
 - [The pom](#the-pom)
 - [The databases in tests and while developing](#the-databases-in-tests-and-while-developing)
 - [The root package](#the-root-package)
+- [Sample data, screenshots and the system document](#sample-data-screenshots-and-the-system-document)
 - [First green build](#first-green-build)
 
 ## Generate the project
@@ -130,6 +131,10 @@ Then **one persistence add-on** and **one UI add-on**, each a few dependencies w
 | JPA | `org.springframework.boot:spring-boot-starter-data-jpa`, `org.springframework.modulith:spring-modulith-starter-jpa`, a JDBC driver (`org.postgresql:postgresql`), `org.springframework.boot:spring-boot-starter-flyway` with `org.flywaydb:flyway-database-postgresql` | `org.testcontainers:testcontainers-postgresql` |
 | Wicket Oat | `dev.jbaby:wicket-oat-core` | |
 | Shadwick | `dev.jbaby:shadwick` | |
+| Screenshots | | `com.microsoft.playwright:playwright` |
+
+A project of sketches (`layout.md`, A sketch) has a UI add-on and no persistence add-on yet; with
+Spring Security for its personas, add `org.springframework.boot:spring-boot-starter-security`.
 
 The persistence add-on also brings Spring Modulith's event publication registry, and with it
 `@ApplicationModuleListener`: without one, listeners don't compile.
@@ -184,36 +189,19 @@ public static void main(String[] args) {
 ./mvnw spring-boot:test-run      # http://localhost:8080
 ```
 
-To have something to click on, add a test-only configuration that places a few records through
-the components' facades, and pass it to `.with(…)` as well. It lives in test code, so it never
-ships and `verify()` doesn't mind which types it uses:
-
-```java
-/// A few orders for `TestShopApplication`, so the pages have something to show.
-/// One of them ships, so `billing` raises an invoice for it. Test code only.
-@TestConfiguration(proxyBeanMethods = false)
-class DemoData {
-
-    @Bean
-    ApplicationRunner placeDemoOrders(Orders orders) {
-        return args -> {
-            orders.place("ACME", List.of(new Order.Line("Widget", 3)));
-            var shipped = orders.place("Initech", List.of(new Order.Line("Stapler", 1)));
-            orders.ship(shipped.id());
-        };
-    }
-}
-```
+To have something to click on, pass `SampleData` (records created through the facades, see
+`testing.md`, Sample data) and the sketch toolbar to `.with(…)` as well. Both live in test code, so
+they never ship:
 
 ```java
 SpringApplication.from(ShopApplication::main)
-    .with(MongoDbReplicaSetConfiguration.class, DemoData.class)
+    .with(MongoDbReplicaSetConfiguration.class, SampleData.class, SketchToolbar.class)
     .run(args);
 ```
 
-Give the `@Bean` method a name that differs from the class name in lower camel case: a class
-`SampleData` with a bean method `sampleData()` fails at startup because both register a bean
-called `sampleData`.
+`./mvnw spring-boot:test-run` starts a fresh database each time, so the sample data never mixes
+with data of your own. Run it against an empty start with
+`./mvnw spring-boot:test-run -Dspring-boot.run.arguments=--fullstack4j.sample-data=empty`.
 
 ## The root package
 
@@ -238,6 +226,36 @@ into the root test package. In `ArchitectureTests`, adjust the `package` line an
 `ShopApplication.class`; `SpecTraceabilityTests` only needs the `package` line. The fullstack4j
 rules pass on a project without components, so `ArchitectureTests` is green from the first
 build.
+
+## Sample data, screenshots and the system document
+
+The test starter brings [Datafaker](https://www.datafaker.net) and a seeded `Faker` bean for
+`SampleData`, the sketch toolbar, and the system document (`dev.jbaby.fullstack4j.springboot.test`,
+packages `sample`, `sketch` and `docs`):
+
+| Property | Default | |
+|---|---|---|
+| `fullstack4j.faker.seed` | `42` | The same data, and the same screenshots, on every run |
+| `fullstack4j.faker.locale` | `en` | The language of Datafaker's own words |
+| `fullstack4j.sample-data` | `full` | Which sample data `SampleData` creates: `full` or `empty` |
+
+The `Faker` bean also reads every `src/test/resources/faker/*.yml`.
+
+**The system document**: `./mvnw verify -Dfullstack4j.docs` writes `target/fullstack4j-docs/`, a
+static site from the briefs in `docs/briefs/`, the specs, the test results and the screenshots
+(`spec.md`, What the system document reads). Open `index.html` in a browser; it makes no
+requests of its own, so it can be zipped and sent, or published by CI.
+
+**Screenshots** are an add-on: add `com.microsoft.playwright:playwright` in test scope (the BOM
+pins it), copy `assets/ScreenTourTests.java` into the root test package, and install the browser
+once per machine:
+
+```bash
+./mvnw exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
+```
+
+The tour only runs for the document, so a plain `./mvnw verify` needs no browser. Without the
+add-on, the document has no screenshots and no access matrix.
 
 ## First green build
 

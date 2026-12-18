@@ -74,6 +74,12 @@
 			<artifactId>testcontainers-mongodb</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- The screenshot add-on: ScreenTourTests, for ./mvnw verify -Dfullstack4j.docs -->
+		<dependency>
+			<groupId>com.microsoft.playwright</groupId>
+			<artifactId>playwright</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

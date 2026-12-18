@@ -1,6 +1,7 @@
 # Testing
 
-Four kinds of test, all run by `./mvnw verify`:
+Four kinds of test, all run by `./mvnw verify`, and the screenshot tour, which runs only for the
+system document:
 
 | Kind | Proves | Where |
 |---|---|---|
@@ -8,6 +9,7 @@ Four kinds of test, all run by `./mvnw verify`:
 | Page tests | markup, `wicket:id`s and injection fit together | `src/test/java/<base>/<component>/<Page>Tests.java` |
 | `ArchitectureTests` | components use only what others expose, no cycles, and the fullstack4j rules: names, boundary, control and entity, where transactions and documents live, what pages keep, how events travel, no `@Disabled` | root test package |
 | `SpecTraceabilityTests` | every `Rn.m` has a test, every test id has an `Rn.m` | root test package |
+| `ScreenTourTests` | nothing: it takes the screenshots and records who may open what, for `-Dfullstack4j.docs` | root test package |
 
 Every test that touches the database runs against a real one in Docker via Testcontainers:
 MongoDB through `MongoDbReplicaSetConfiguration`, PostgreSQL through `PostgreSqlConfiguration`,
@@ -37,6 +39,8 @@ Run one test class while you work (`./mvnw test -Dtest=OrdersTests`, with a JDK 
 - [A component that calls another](#a-component-that-calls-another)
 - [Page tests](#page-tests)
 - [Start page](#start-page)
+- [Sample data](#sample-data)
+- [The screenshot tour](#the-screenshot-tour)
 - [Imports](#imports)
 - [Architecture and traceability](#architecture-and-traceability)
 - [When verify fails](#when-verify-fails)
@@ -79,7 +83,9 @@ so they keep the names they come with.
 
 One test class per facade, in the component's **base** test package, bootstrapping only that
 component with `@ApplicationModuleTest`. One `@Test` per requirement id, with the id first in
-`@DisplayName`:
+`@DisplayName`. A requirement test writes its values out (`"ACME"`, `3`): a reader sees what the
+requirement is about, and the test doesn't change when the sample data does. Datafaker is for
+the data around the tests, never for what a test proves.
 
 ```java
 package com.acme.shop.ordering;
@@ -450,6 +456,114 @@ class StartPageTests {
 }
 ```
 
+## Sample data
+
+`SampleData`, in the root test package, fills the application for `./mvnw spring-boot:test-run`
+and for the screenshot tour: with a sketch's in-memory facades, and after `apply` with the real
+database in Docker. It creates every record through the facades, as people would, so the rules
+and authorization the facades check apply to it too. It replaces the earlier `DemoData`.
+
+```java
+package com.acme.shop;
+
+/// The shop as people would find it after a week: customers, orders, some shipped. Test code only.
+@TestConfiguration(proxyBeanMethods = false)
+public class SampleData {
+
+    @Bean
+    @Primary
+    SampleClock sampleClock() {
+        return new SampleClock();
+    }
+
+    @Bean
+    Personas personas() {
+        return new Personas().add("Clerk", "clerk@shop.example").add("Customer", "ada@shop.example");
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = SketchToolbar.SAMPLE_DATA, havingValue = "full", matchIfMissing = true)
+    ApplicationRunner placeSampleOrders(Faker faker, SampleClock clock, SignedInAs signedIn, Orders orders) {
+        return args -> {
+            clock.startAt(Instant.now().minus(Duration.ofDays(7)));
+            for (int i = 0; i < 12; i++) {
+                signedIn.run("clerk@shop.example", () -> orders.place(faker.company().name(),
+                        List.of(new Order.Line(faker.resolve("ordering.product"), faker.number().numberBetween(1, 5)))));
+                clock.advance(Duration.ofHours(faker.number().numberBetween(2, 14)));
+            }
+            clock.live();
+        };
+    }
+
+    @Bean
+    SignedInAs signedInAs(UserDetailsService users) {
+        return new SignedInAs(users);
+    }
+}
+```
+
+- **`Faker`** comes from the test starter, seeded (`fullstack4j.faker.seed`, 42 by default), so
+  every run, and every screenshot, shows the same data. Its own providers give names, companies,
+  addresses; the component's words come from `src/test/resources/faker/<component>.yml`, written
+  from the brief's wording:
+
+  ```yaml
+  en:
+    faker:
+      ordering:
+        product: ["Widget", "Gadget", "Sprocket", "Stapler"]
+  ```
+
+  Nest values that belong together (`problems.<category>`) and read them with
+  `faker.resolve("ordering.problems." + category)`, so a record's fields agree with each other.
+- **Reference data** that people recognise (categories, statuses) reads better written out than
+  generated.
+- **`SampleClock`** moves forward while the data is created and follows the real time afterwards
+  (`live()`), so records get believable dates. The application reads time from a `Clock` bean.
+- **`SignedInAs`** runs a facade call as a user, so `@PreAuthorize` holds; with Spring Security,
+  create the personas' accounts first, through the facade that owns users.
+- **`Personas`** names who to sign in as, one per actor of the system brief. The sketch toolbar
+  and the screenshot tour use them.
+- **`fullstack4j.sample-data`** picks the data: `full` (the default here) or `empty`, for the
+  blank slates. The toolbar shows which one runs.
+- Name the `@Bean` methods differently from the class (`placeSampleOrders`, not `sampleData`), or
+  startup fails on two beans called `sampleData`.
+
+`TestShopApplication` passes it in with the sketch toolbar, which adds a bar to every page for
+switching persona:
+
+```java
+public static void main(String[] args) {
+    SpringApplication.from(ShopApplication::main)
+        .with(PostgreSqlConfiguration.class, SampleData.class, SketchToolbar.class)
+        .run(args);
+}
+```
+
+Leave out the database configuration while every BC is a sketch. Never import `SampleData` or
+the toolbar into requirement or page tests: they start from an empty state of their own.
+
+## The screenshot tour
+
+With the screenshot add-on (`setup.md`), `ScreenTourTests` (copy it from `assets/`) starts the
+application on a port with `SampleData` and the toolbar, signs in as a visitor and as each persona,
+and visits every page mounted without parameters, plus the stops it names: a page with an id, a
+form showing its errors. It only runs for the system document (`-Dfullstack4j.docs`):
+
+```java
+ScreenTour.of(application, "http://localhost:" + port)
+    .personas(personas)
+    .stop("Clerk", "/orders/1", "An order")
+    .stop("Clerk", "/orders/new", "An order without lines",
+            page -> page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Place")).click())
+    .take();
+```
+
+A stop locates what it clicks by role and visible name, as a person would. For the blank
+slates, a second class runs the same tour with `@TestPropertySource(properties =
+"fullstack4j.sample-data=empty")`. The tour records what each persona got on each page (200, 403,
+redirected), which the document shows as who may open what: check it against the briefs.
+
 ## Imports
 
 | Type | Package |
@@ -524,4 +638,6 @@ violation looks deliberate, ask the user.
 | `Classes should not have names matching .*(Service\|Impl\|Manager\|Creator\|Control\|Dto)` | Rename the class after what it is about (`Orders`, `OrderBook`, `OrderSummary`). Update the spec's `## Operations` if it names the class. |
 | `No fields should be annotated with …Autowired` | Use constructor injection. Pages get beans through `@SpringBean`. |
 | `… the self-invocation bypasses the Spring proxy …` | A bean calls its own `@Transactional`, `@Async` or listener method, so the annotation doesn't apply to that call. Move the shared work into a private method and call that from both places. |
+| `….Orders.archive(java.lang.String) is a public method of the facade Orders that nothing calls` | No page, listener or tool calls the operation; tests and `SampleData` don't count. Either a screen is missing (add it, or the button on an existing page), or the operation isn't needed: ask the user whether to delete it with its operation and requirements. Don't make the method package-private or call it from a dummy to get past it. |
+| `no classes should depend on classes that reside in a package 'net.datafaker..'` | Main code uses Datafaker. Move the sample data into `SampleData` in test code. |
 | `Methods should not be annotated with org.junit.jupiter.api.Disabled` (or `Classes …`) | Make the test pass. If its requirement is gone, delete the test and ask the user about the spec. |

@@ -1,7 +1,7 @@
 ---
 name: fullstack4j
-description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a spec; when you set up a new fullstack4j project; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j new <component-or-feature>` to declare a spec, or `/fullstack4j apply <component>` to make the code match it.
-argument-hint: "new|apply <component-or-feature>"
+description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a clickable sketch or a spec; when you want sample data, screenshots or a human-readable document of the system; when you set up a new fullstack4j project; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j sketch <component-or-brief>` to build the screens first, `/fullstack4j new <component-or-feature>` to declare a spec, `/fullstack4j apply <component>` to make the code match it, or `/fullstack4j doc` to write the system document.
+argument-hint: "sketch|new|apply|doc <component-or-feature>"
 ---
 
 # fullstack4j
@@ -12,6 +12,27 @@ holding its Wicket pages, its logic, its persistent types and its events. Each B
 promises in its own `package-info.java`, tests prove every promise by its id, and Spring Modulith
 and the fullstack4j rules keep the BCs apart. This skill runs that loop: declare the spec with
 the user, then change the code until `./mvnw verify` is green.
+
+## The flow
+
+```
+system brief → capability brief → sketch → new → apply → doc
+```
+
+1. **`system-brief`** and **`capability-brief`** (airails) write why the system exists and what each
+   capability does, in `docs/briefs/` (`system-brief.md`, `<component>-brief.md`).
+2. **`sketch`** turns a brief into clickable screens before anyone writes the logic (Getting Real's
+   "interface first"): the real pages, in Shadwick's hand-drawn skin, over a facade that keeps
+   its records in memory, with sample data. People click through it and change the brief or the
+   sketch until the screens are right.
+3. **`new`** declares the spec, reading the brief and the sketch.
+4. **`apply`** replaces the facade's in-memory body with the real logic and persistence, test
+   first. The pages and the sample data stay.
+5. **`doc`** writes the system document, a static site for stakeholders, developers and
+   architects, from the briefs, the specs, the tests and the screenshots. It works at every
+   step: before the implementation it shows what is planned and sketched.
+
+Each step may be skipped: a small feature goes from a sentence straight to `new`.
 
 ## Skills it composes
 
@@ -26,8 +47,9 @@ provide.
 - **`java-conventions`** is the code style, with the overrides listed under
   [Java conventions](#java-conventions).
 - **`system-brief`** and **`capability-brief`** run the stakeholder interview before a spec
-  exists. A capability brief is a finished input for `new` (see below). The briefs hand off to
-  `/sbce new`; in a fullstack4j project that is `/fullstack4j new`.
+  exists. Save their output in `docs/briefs/`. A capability brief is a finished input for
+  `sketch` and `new` (see below). The briefs hand off to `/sbce new`; in a fullstack4j project
+  that is `/fullstack4j sketch`, or `/fullstack4j new` to skip the sketch.
 
 For the page UI, use the `wicket-oat` or the `shadwick` skill, whichever UI add-on the project
 has, and for page tests the `wicket-testkit` skill.
@@ -105,6 +127,39 @@ Read the mode and the BC or feature from the invocation (`/fullstack4j apply ord
 mode is missing, infer it: no spec yet means `new`; a spec whose tests are missing or red means
 `apply`; otherwise ask.
 
+### `sketch`: the screens before the logic
+
+The input is a capability brief or a BC name with its brief in `docs/briefs/`, or the system brief
+for the app map. The output is real boundary code that people click through; the shapes are in
+[references/layout.md](references/layout.md), A sketch.
+
+1. **Read the briefs** in `docs/briefs/` and what exists: the root package, the shared layout,
+   other BCs' pages.
+2. **With the system brief, sketch the app map first**: the shared layout with its navigation,
+   and one main page per capability, each saying what it will show. Get the map confirmed.
+3. **Propose the screens** from the brief's main scenario, one per step that needs one, the
+   epicenter first: the screen the capability exists for. Name each screen's states: full, empty
+   (the blank slate a new user sees first), and the errors its inputs can have. Get them
+   confirmed before writing code.
+4. **Write the sketch** in the BC: a `package-info.java` with the title, a `> Sketch: …` line
+   carrying the brief's one-liner, and `@ApplicationModule`; pages and markup in `boundary`, the
+   bean that mounts them, the records the pages show in `entity`, and a facade with the methods
+   the real one will have, keeping its records in memory. Logic other BCs will call goes in `control`, in memory too. No
+   persistence, no Flyway. Put the authorization (`@PreAuthorize`) where it will stay.
+5. **Write the sample data**: the BC's part of `SampleData` (test code) creates records through
+   the facade, and `src/test/resources/faker/<component>.yml` holds the brief's own words for
+   Datafaker ([references/testing.md](references/testing.md), Sample data). Name a persona per
+   actor.
+6. **Run `./mvnw verify`**: the rules hold from the first sketch. Then ask the user to click
+   through it with `./mvnw spring-boot:test-run` (the sketch skin, the toolbar to switch persona),
+   and, with the screenshot add-on, run `/fullstack4j doc` to show the screenshots.
+7. **Feed changes back**: what the user changes about behaviour goes into the brief; what they
+   change about the screens, into the sketch. Report the screens, the facade's methods and the
+   brief's open issues, and suggest `/fullstack4j new <component>`.
+
+A sketch has no spec yet, so no requirement tests: `SpecTraceabilityTests` ignores a BC without
+requirements. Page tests may come with it.
+
 ### `new`: declare a business component or extend one
 
 The input is a BC name (`/fullstack4j new returns`), a feature description in plain words, or a
@@ -128,6 +183,11 @@ capability brief.
 
    **A capability brief** is this step already done: take its scenarios, rules and data as the
    answers, ask only what its `## Open issues` lists, and go on with step 4.
+
+   **A sketch** answers more: each public facade method is an operation (challenge each: does a
+   screen need it?), the records are the entities, each form's checks are `If … then`
+   requirements, and each screen state that matters (the empty list, a refused action) is a
+   requirement too. Keep the facade's method names as the operations' methods.
 4. **Write the spec** into the BC's `package-info.java` following
    [references/spec.md](references/spec.md). When extending, add new ids and never renumber or
    reuse old ones.
@@ -151,6 +211,10 @@ capability brief.
      ([references/layout.md](references/layout.md) says where it goes and how it looks). In a
      brand-new BC, first create the facade and entities with methods that throw
      `UnsupportedOperationException`, so the tests compile and fail for the right reason.
+     **A sketched BC** already has its facade: write the tests, then replace the in-memory body
+     with entities, repositories and control, and add the persistence add-on and its schema if
+     the project has none yet. Keep the pages, the mounts, the facade's signatures and
+     `SampleData`; switch the skin back to the application's own once no BC is a sketch.
    - **Code to spec:** a public method on the BC's facade or control with no operation, a test
      naming an id the spec doesn't have, or a document or JPA entity missing from
      `## Entities`. Don't add it to the spec yourself. Report it and let the user decide whether
@@ -164,7 +228,18 @@ listen to. While you work on one, run just its tests for quick feedback
 applied yet, and that's expected until the last one is done. The definition of done is still a
 green `./mvnw verify` for the whole project.
 
-Outside the two modes, for a quick fix or a refactoring, the same rules apply. If a change alters
+### `doc`: the system document
+
+1. Run `./mvnw verify -Dfullstack4j.docs`. It runs every test and writes
+   `target/fullstack4j-docs/index.html`; with the screenshot add-on, the tour adds the screens
+   ([references/testing.md](references/testing.md), The screenshot tour).
+2. Read `gaps.html` and report it: planned capabilities, sketches without a spec, requirements
+   not proved, the briefs' open issues. Give the user the path to `index.html`.
+
+The document reads what the project already holds, so a gap is fixed at its source: a brief, a
+spec, a test or a page, never in the document.
+
+Outside the modes, for a quick fix or a refactoring, the same rules apply. If a change alters
 behaviour, the spec and its test change with it in the same commit.
 
 ## Where things go
@@ -191,7 +266,11 @@ src/main/resources/com/acme/shop/ordering/boundary/OrdersPage.html    markup, sa
 src/test/java/com/acme/shop/
 ├── ArchitectureTests.java     Spring Modulith verify() + the fullstack4j rules
 ├── SpecTraceabilityTests.java every Rn.m has a test, every test has an Rn.m
+├── TestShopApplication.java   ./mvnw spring-boot:test-run, with SampleData and the toolbar
+├── SampleData.java            records created through the facades, personas
 └── ordering/OrdersTests.java  one @Test per requirement id
+src/test/resources/faker/ordering.yml   the component's words, for Datafaker
+docs/briefs/                   system-brief.md, ordering-brief.md
 ```
 
 Wicket markup goes under `src/main/resources`, because the build only copies resources from
@@ -208,6 +287,8 @@ there. Details, naming and code shapes are in [references/layout.md](references/
   excluded, no rule removed, no test disabled.
 - What a BC exposes, it exposes on purpose: its control for other BCs' calls, and the records and
   events they need. Nothing got a `@NamedInterface` just to silence `verify()`.
+- Every public facade method has a caller in main code (a page, a listener, a tool), and sample
+  data stays in test code.
 - The spec still describes what the code does. Anything you found that the spec doesn't cover is
   in your report as a question for the user, not quietly added.
 
@@ -225,9 +306,11 @@ Read them when the step calls for them, not all up front.
   asynchronous listeners, calls to another BC, pages) and what common failures mean, each
   fullstack4j rule included. Read before writing tests or when `verify` fails.
 - [references/setup.md](references/setup.md): starting a new project, the JDK, the pom with its
-  add-ons, the databases in tests. Read when setting up a project or when the build itself breaks.
-- `assets/`: `ArchitectureTests.java` and `SpecTraceabilityTests.java`, ready to copy into a
-  project's root test package. Adjust the `package` line and the application class name.
+  add-ons, the databases in tests, sample data, the screenshot add-on and the system document.
+  Read when setting up a project or when the build itself breaks.
+- `assets/`: `ArchitectureTests.java`, `SpecTraceabilityTests.java` and `ScreenTourTests.java`,
+  ready to copy into a project's root test package. Adjust the `package` line, the application
+  class name, and in `ScreenTourTests` the database configuration and the stops.
 
 The spec format follows SBCE by Adam Bien (sbce.space), the code layout his BCE, and the
 requirements use EARS by Alistair Mavin.
