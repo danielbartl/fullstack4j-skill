@@ -160,7 +160,8 @@ public class Orders {
 
 - **The spec says it is a sketch**: the BC's `package-info.java` holds only its title, a
   `> Sketch: <the brief's one-liner>` line, and `@ApplicationModule`. `new` replaces it with the
-  spec; until then the system document shows the BC as sketched.
+  spec; until then the system document shows the BC as sketched. A BC that has only its page in the
+  app map says `> Planned: <the brief's one-liner>` instead, and stays planned.
 - **The methods are the real ones**: the names, parameters and return types `new` will turn into
   operations. Pages call them as they will call the real facade.
 - **The records the pages show** live in `entity`, as records. `apply` turns them into documents
@@ -349,6 +350,26 @@ these:
 - an id that doesn't exist: the `NoSuchElementException` from `findById(id).orElseThrow()`. If a
   requirement covers unknown ids, assert that.
 
+A page that takes an id from its address should answer 404 for an unknown one, and a plain
+`NoSuchElementException` answers 500. Give it an exception with a status, in the BC's `entity`; it
+is still a `NoSuchElementException` to every test:
+
+```java
+package com.acme.shop.ordering.entity;
+
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public class OrderNotFoundException extends NoSuchElementException {
+
+    public OrderNotFoundException(String id) {
+        super("there is no order " + id);
+    }
+}
+```
+
+```java
+var order = repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+```
+
 Prefer derived query methods; reach for `@Query`, `MongoTemplate` or the `EntityManager` only when
 a derived name gets unreadable.
 
@@ -438,8 +459,10 @@ class OrderMounts implements WicketMounts {
   page field, or a value captured by an anonymous component, that holds a document or an entity.
 - Pages carry no Spring annotations (`@Transactional`, `@Async`, …): Spring never manages a page,
   so they would do nothing. That work belongs on the facade.
-- A page that the user may not open throws Spring Security's `AccessDeniedException`; an unknown
-  id lets the facade's exception through. The Wicket Spring Boot Starter answers 403 or 404.
+- A page that the user may not open throws Spring Security's `AccessDeniedException`, and the
+  Wicket Spring Boot Starter answers 403. An unknown id lets the facade's exception through: 404
+  when its class carries `@ResponseStatus(HttpStatus.NOT_FOUND)`
+  ([Rejections](#documents-jpa-entities-and-repositories)), otherwise 500.
 - Link to another BC's page by its path in the markup (`<a href="invoices">`), not by its class:
   its boundary is not yours to use. Link back to the start page with
   `new BookmarkablePageLink<>("home", getApplication().getHomePage())`.
@@ -684,6 +707,8 @@ The code shapes above leave out imports. The ones that aren't obvious:
 | `MongoRepository` | `org.springframework.data.mongodb.repository` |
 | `@Entity`, `@Id`, `@GeneratedValue`, `@Table` (JPA) | `jakarta.persistence` |
 | `JpaRepository` | `org.springframework.data.jpa.repository` |
+| `@ResponseStatus` | `org.springframework.web.bind.annotation` |
+| `HttpStatus` | `org.springframework.http` |
 | `@SpringBean` | `org.apache.wicket.spring.injection.annot` |
 | `WicketOats`, `Oat`, `OatVariant` | `dev.jbaby.wicket.oat` |
 | `OatButton`, `OatSubmitButton` | `dev.jbaby.wicket.oat.components` |

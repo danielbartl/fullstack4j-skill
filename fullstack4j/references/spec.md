@@ -178,7 +178,7 @@ to the listener method:
 /// ## Out of scope
 /// - prices and payments
 /// - sending invoices to customers
-@ApplicationModule(displayName = "Billing", allowedDependencies = "ordering")
+@ApplicationModule(displayName = "Billing", allowedDependencies = "ordering :: events")
 package com.acme.shop.billing;
 ```
 
@@ -315,8 +315,9 @@ the code: every public method of a facade has a caller in main code.
 - the tests: a requirement is proved when a test in the component's test package whose display
   name starts with its id passes.
 
-Each capability gets a status: **planned** (in the system brief, no code yet), **sketched** (code,
-and a spec whose `>` line starts with `Sketch:`), **no spec** (code without requirements),
+Each capability gets a status: **planned** (in the system brief, with no code yet or only its page
+in the app map, whose `>` line starts with `Planned:`), **sketched** (code, and a spec whose `>`
+line starts with `Sketch:`), **no spec** (code without requirements),
 **specified** (requirements, not all proved) or **built** (every requirement proved). With a
 system brief, its capabilities are the capabilities; the other components are listed around
 them.
