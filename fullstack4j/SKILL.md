@@ -1,6 +1,6 @@
 ---
 name: fullstack4j
-description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a clickable sketch or a spec; when you want sample data, screenshots or a human-readable document of the system; when you set up a new fullstack4j project; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j sketch <component-or-brief>` to build the screens first, `/fullstack4j new <component-or-feature>` to declare a spec, `/fullstack4j apply <component>` to make the code match it, or `/fullstack4j doc` to write the system document.
+description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a clickable sketch or a spec; when you want sample data, screenshots or a human-readable document of the system; when you set up a new fullstack4j project or move an existing Spring MVC application to fullstack4j; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j sketch <component-or-brief>` to build the screens first, `/fullstack4j new <component-or-feature>` to declare a spec, `/fullstack4j apply <component>` to make the code match it, or `/fullstack4j doc` to write the system document.
 argument-hint: "sketch|new|apply|doc <component-or-feature>"
 ---
 
@@ -33,6 +33,11 @@ system brief → capability brief → sketch → new → apply → doc
    step: before the implementation it shows what is planned and sketched.
 
 Each step may be skipped: a small feature goes from a sentence straight to `new`.
+
+**An existing application** in layers moves over one capability at a time, with `new` and `apply`
+and the old code running next to the new. Read [references/migration.md](references/migration.md)
+before the first step: it says how the stack comes in, how the spec is won from the old code, and in
+which small steps the code moves.
 
 ## Skills it composes
 
@@ -193,6 +198,10 @@ capability brief.
    screen need it?), the records are the entities, each form's checks are `If … then`
    requirements, and each screen state that matters (the empty list, a refused action) is a
    requirement too. Keep the facade's method names as the operations' methods.
+
+   **Old code** of an application that is moving over answers most of it, and raises questions of its
+   own: rules that stand only in a template, or hold for the form and not for the endpoint
+   ([references/migration.md](references/migration.md), Step 2).
 4. **Write the spec** into the BC's `package-info.java` following
    [references/spec.md](references/spec.md). When extending, add new ids and never renumber or
    reuse old ones.
@@ -234,6 +243,9 @@ capability brief.
      changes their code and tests in the same step, even when their own turn comes later. A new
      column gets a new migration, which also decides what existing rows get
      ([references/layout.md](references/layout.md), The schema).
+     **A capability moving over from old code**: the facade first passes its calls on to the old
+     service, and the tests run against that. They must be green, except for the rules the user
+     changed. Only then move the logic ([references/migration.md](references/migration.md), Step 3).
      **An event another BC doesn't publish yet**: create its record in that BC's `entity`, exposed
      as `events`, and add `"<bc> :: events"` to `allowedDependencies` in the same change
      ([references/spec.md](references/spec.md), Listening components).
@@ -317,7 +329,8 @@ there. Details, naming and code shapes are in [references/layout.md](references/
 - Every test you wrote or changed reads as given/when/then and asserts outcomes only.
 - `ArchitectureTests` passed: no code uses another BC's boundary or anything a BC doesn't expose,
   and the fullstack4j rules hold. You fixed what they reported and silenced nothing: no class
-  excluded, no rule removed, no test disabled.
+  excluded, no rule removed, no test disabled. The one exception is the shrinking `NOT_MOVED_YET`
+  list of an application that is moving over.
 - What a BC exposes, it exposes on purpose: its control for other BCs' calls, and the records and
   events they need. Nothing got a `@NamedInterface` just to silence `verify()`.
 - Every public facade method has a caller in main code (a page, a listener, a tool), and sample
@@ -334,8 +347,10 @@ Read them when the step calls for them, not all up front.
   package's system doc, and how briefs map onto them. Read before writing or changing any spec.
 - [references/layout.md](references/layout.md): BC anatomy, naming, and the code shape of
   facades, control, documents, JPA entities, repositories, pages, mounts, events, listeners and
-  calls between BCs; the shared layout; moving a Spring MVC application over. Read before adding
-  classes to a BC or wiring BCs together.
+  calls between BCs; the shared layout. Read before adding classes to a BC or wiring BCs together.
+- [references/migration.md](references/migration.md): moving an existing Spring MVC application
+  over, one capability at a time, and what goes wrong on the way. Read before touching such an
+  application.
 - [references/testing.md](references/testing.md): test recipes (requirement tests, events,
   asynchronous listeners, calls to another BC, pages) and what common failures mean, each
   fullstack4j rule included. Read before writing tests or when `verify` fails.

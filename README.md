@@ -54,6 +54,10 @@ JavaScript build.
 - **`/fullstack4j doc`** writes the system document: a static site for stakeholders, developers
   and architects, built from the briefs, the specs, the test results and the screenshots, with
   what is planned, sketched, specified or built, and the gaps.
+- **An existing Spring MVC application** moves over one capability at a time with the same two
+  commands, `new` and `apply`, while its old pages keep running next to the new ones. The skill
+  first reads the rules from the old code, asks about the doubtful ones, and runs the new tests
+  against the old code before it moves anything.
 - For any other change in a fullstack4j project, it applies the same rules without being asked.
 
 A spec looks like this, and every `R…` id in it has a test with that id in its `@DisplayName`:
@@ -161,7 +165,7 @@ fullstack4j/            the skill, and the plugin
 ├── .claude-plugin/
 │   └── plugin.json     plugin metadata, bce, java-conventions and wicket-testkit as dependencies
 ├── SKILL.md            rules and the sketch/new/apply/doc workflow
-├── references/         spec format, component layout, testing, project setup
+├── references/         spec format, component layout, testing, project setup, migration
 └── assets/             ArchitectureTests, SpecTraceabilityTests, ScreenTourTests
 example/                the shop from the screenshots, built with the skill's rules
 docs/screenshots/
@@ -180,6 +184,11 @@ the skill, it set the project up, declared two slices, as components were called
 and `bookings`, 26 requirement ids between them, linked by a `RoomRetired` event and a
 `BookableRooms` interface), and built them until `./mvnw verify` passed with 39 tests. Its notes on where the skill was unclear went
 straight back into it.
+
+The migration guide was written while moving a small lending desk over: controllers, services, JPA
+entities, Thymeleaf templates, a REST endpoint and Spring Security, with data in PostgreSQL. Its
+three capabilities moved one after the other, with a green build after each. It hasn't been tried on
+a large application or on one with MongoDB.
 
 ## Run the example
 

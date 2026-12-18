@@ -263,7 +263,8 @@ The generator already creates the root package of a project with a database and 
 The generated `ShopApplication` stays as it is. Fill in the system doc's purpose before the first
 component, from a system brief if there is one (`spec.md`, From briefs to specs).
 
-For a project that didn't come from the generator, create the same yourself: `WicketApplication`
+For a project that didn't come from the generator (an application that is moving over also needs
+[migration.md](migration.md)), create the same yourself: `WicketApplication`
 and `StartPage` as shown in `layout.md`, the system doc as in `spec.md`, and `StartPageTests` as
 in `testing.md`. Copy `assets/ArchitectureTests.java` and `assets/SpecTraceabilityTests.java`
 into the root test package. In `ArchitectureTests`, adjust the `package` line and
