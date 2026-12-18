@@ -15,7 +15,6 @@
 - [The shared layout](#the-shared-layout)
 - [The root package](#the-root-package)
 - [Signing in](#signing-in)
-- [Moving a Spring MVC application over](#moving-a-spring-mvc-application-over)
 - [Imports](#imports)
 
 ## What goes where
@@ -864,23 +863,6 @@ class SecurityConfiguration {
   visitors. Leave out the CSRF exemptions that guides for other setups show.
 - **No accounts in main code.** A sketch starts without any; `SampleData` adds one for each persona
   (`testing.md`, Sample data).
-
-## Moving a Spring MVC application over
-
-Move one BC at a time; Wicket and Spring MVC run side by side meanwhile, since the Wicket Spring
-Boot Starter passes the requests Wicket doesn't handle on to Spring MVC.
-
-| Spring MVC | fullstack4j |
-|---|---|
-| `@Controller` with templates | a Wicket page in the boundary, its markup next to it under `src/main/resources` |
-| `@Service` with `@Transactional` and `@PreAuthorize` | the facade in the boundary; what other BCs call moves to control |
-| DTOs and form objects | records in entity, or a small mutable class bound with a `CompoundPropertyModel` for a form |
-| `@RestController` | stays a controller, in the boundary |
-| `@EventListener` on a service | `@ApplicationModuleListener` in the listening BC's boundary |
-| a `common` or `util` package | the BC that owns the concept, or a realization package named after it |
-
-Write the BC's spec first (`/fullstack4j new`), from what the old code does, then move the code
-until its tests pass.
 
 ## Imports
 
