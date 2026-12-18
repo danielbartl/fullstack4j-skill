@@ -1,6 +1,6 @@
 # The spec
 
-Each business component's spec is the `///` Markdown Javadoc (JEP 467, Java 23+) of its base
+Each business component's spec is the `///` Markdown Javadoc (JEP 467) of its base
 package's `package-info.java`, the only file in that package:
 
 ```

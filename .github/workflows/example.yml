@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Wicket 11 runs on Java 21 and later; the example builds on the current LTS
+      # The oldest Java release fullstack4j supports
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

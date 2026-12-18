@@ -34,17 +34,21 @@ red, the move must be the only possible reason.
 Nothing of the old application changes but its pom, its home page's address and one migration.
 
 1. **Run the old tests** and note the result, so you know what was red before.
-2. **Upgrade the parent to Spring Boot 4.2** by itself, and run them again. From Spring Boot 3, or
+2. **Move to Java 25** by itself: the JDK of the build, of the servers and of their images, and
+   `java.version`. Run the tests again. Spring Boot 3.5 and 4 run on it; from an older one, upgrade
+   Spring Boot first. A library that reads class files, such as Lombok or a coverage agent, may need
+   a newer version.
+3. **Upgrade the parent to Spring Boot 4.2** by itself, and run them again. From Spring Boot 3, or
    from `javax.*`, that upgrade is a project of its own; do it first, with its own release.
-3. **Add the stack** (`setup.md`, The pom): the BOM, both starters, the persistence add-on for the
+4. **Add the stack** (`setup.md`, The pom): the BOM, both starters, the persistence add-on for the
    database the application already has, and a UI add-on. Drop the versions of what the BOM manages.
-4. **Let Flyway own the schema** (`layout.md`, The schema), with Spring Modulith's
+5. **Let Flyway own the schema** (`layout.md`, The schema), with Spring Modulith's
    `event_publication` as the next migration. If Hibernate created the schema until now
    (`ddl-auto=update`), dump the production schema into `V1__schema.sql`, set
    `spring.flyway.baseline-on-migrate=true`, and number everything new from `V2`. A database that
    already has the tables then skips `V1`; an empty one, in tests, runs it. Without that setting
    Flyway refuses to start on it (`Found non-empty schema(s) … but no schema history table`).
-5. **Create the root package** by hand (`setup.md`, The root package). Wicket answers `/` from now
+6. **Create the root package** by hand (`setup.md`, The root package). Wicket answers `/` from now
    on, so map the old home page to a path of its own (`/home`) and send people there until it has
    moved:
 
@@ -57,10 +61,10 @@ Nothing of the old application changes but its pom, its home page's address and 
    }
    ```
 
-6. **Move the security configuration into the root package**, with `@EnableMethodSecurity`. A
+7. **Move the security configuration into the root package**, with `@EnableMethodSecurity`. A
    component's tests load the root package and the component, and nothing else. In a `config` package
    the configuration would be missing there, and `@PreAuthorize` would do nothing.
-7. **List the old packages** in `ArchitectureTests`. Both checks would otherwise report every old
+8. **List the old packages** in `ArchitectureTests`. Both checks would otherwise report every old
    class:
 
    ```java
@@ -214,9 +218,9 @@ When the last capability has moved:
 
 | Failure | Meaning and fix |
 |---|---|
-| `Schema validation: missing table [event_publication]` | Step 1.4: the migration is missing. |
-| The old home page is gone, `/` shows `StartPage` | Step 1.5: Wicket answers `/`. |
-| A test of a refusal fails with `Expecting actual not to be null` | Nothing was refused. `@EnableMethodSecurity` is missing, or the security configuration isn't in the root package (step 1.6). |
+| `Schema validation: missing table [event_publication]` | Step 1.5: the migration is missing. |
+| The old home page is gone, `/` shows `StartPage` | Step 1.6: Wicket answers `/`. |
+| A test of a refusal fails with `Expecting actual not to be null` | Nothing was refused. `@EnableMethodSecurity` is missing, or the security configuration isn't in the root package (step 1.7). |
 | `initializationError` in an `@ApplicationModuleTest`: `Module 'model' depends on non-exposed type …` | The check ran without the list. Set `verifyAutomatically = false` until step 4. |
 | `deleteAll()` fails on a foreign key | Old tables refer to this one, and old migrations may have put rows into them. Reset with `jdbc.execute("truncate item cascade")` (`JdbcTemplate`). |
 | `insert … violates foreign key constraint` in a test whose other components are mocks | The old foreign key is still there, and the mock has no row. Insert the row by SQL in the `given`, or drop the constraint in a migration. |

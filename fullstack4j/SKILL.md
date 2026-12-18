@@ -98,7 +98,7 @@ has, and for page tests the `wicket-testkit` skill.
    `ArchitectureTests` fails on `@Disabled`, because a disabled test would still count as
    proving its id.
 6. **Done means `./mvnw verify` is green.** Not your own judgement: run it, read the failures,
-   fix, run again. Wicket 11 needs JDK 21 or later. Your shell may not keep state between
+   fix, run again. fullstack4j needs JDK 25 or later. Your shell may not keep state between
    commands, so when `./mvnw -v` shows an older JDK, set one on every Maven call:
    `JAVA_HOME=<path to JDK> PATH=<path to JDK>/bin:$PATH ./mvnw verify`
    ([references/setup.md](references/setup.md) shows how to find one).

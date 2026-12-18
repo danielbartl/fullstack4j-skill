@@ -187,12 +187,12 @@ straight back into it.
 
 The migration guide was written while moving a small lending desk over: controllers, services, JPA
 entities, Thymeleaf templates, a REST endpoint and Spring Security, with data in PostgreSQL. Its
-three capabilities moved one after the other, with a green build after each. It hasn't been tried on
-a large application or on one with MongoDB.
+three capabilities moved one after the other until the old code was gone and the build green. It
+hasn't been tried on a large application or on one with MongoDB.
 
 ## Run the example
 
-You need JDK 21 or later and Docker.
+You need JDK 25 or later and Docker.
 
 ```bash
 cd example

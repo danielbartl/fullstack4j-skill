@@ -53,10 +53,11 @@ predates business components and add-ons: update the pom as below before writing
 
 ## The JDK
 
-Wicket 11 needs **JDK 21 or later**. Check before building:
+fullstack4j needs **JDK 25 or later**: 25 is the first LTS release with Markdown Javadoc, which the
+specs are written in, and the starters are compiled for it. Check before building:
 
 ```bash
-./mvnw -v              # the JDK Maven uses; must say 21 or later
+./mvnw -v              # the JDK Maven uses; must say 25 or later
 ```
 
 If it doesn't, find a newer JDK (with SDKMAN under `~/.sdkman/candidates/java/`, on Linux often
@@ -77,20 +78,20 @@ compiler:
 
 ```xml
 <plugin>
-    <!-- Wicket 11 needs Java 21: fail fast with a clear message instead of in the compiler -->
+    <!-- fullstack4j needs Java 25: fail fast with a clear message instead of in the compiler -->
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
     <executions>
         <execution>
-            <id>require-jdk-21</id>
+            <id>require-jdk-25</id>
             <goals>
                 <goal>enforce</goal>
             </goals>
             <configuration>
                 <rules>
                     <requireJavaVersion>
-                        <version>[21,)</version>
-                        <message>Build with JDK 21 or later: Wicket 11 needs it.</message>
+                        <version>[25,)</version>
+                        <message>Build with JDK 25 or later: fullstack4j needs it.</message>
                     </requireJavaVersion>
                 </rules>
             </configuration>
@@ -164,7 +165,7 @@ the starters were built with.
 
 A project on the starters 0.7.x moves over like this: import the BOM, drop the versions from both
 starters, and add the MongoDB and Wicket Oat add-ons, which 0.7 brought by itself. Move the parent
-to Spring Boot 4.2, and replace a `[25,26)` JDK check with the one above. The code then moves from
+to Spring Boot 4.2 and `java.version` to 25, and replace a `[25,26)` JDK check with the one above. The code then moves from
 `internal` to boundary, control and entity (`layout.md`); the fullstack4j rules list every class
 still in the old place.
 
