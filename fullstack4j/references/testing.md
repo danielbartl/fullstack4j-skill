@@ -158,10 +158,12 @@ class OrdersTests {
   (`OrderBookTests`), each id where the spec puts it.
 - Start every test from an empty collection or table (`deleteAll()` in `@BeforeEach`). Tests
   share one database container per Spring context.
-- A sketch has no repository to reset, but its tests come before the real one. Until then, add an
-  interface with the repository's name and place and only `void deleteAll()`, implemented by
-  whatever holds the sketch's records. The real repository replaces it, and the tests stay as
-  they are.
+- A sketch has no repository to reset, but its page tests, and then the requirement tests, come
+  before the real one. Until then, add an interface with the repository's name and place and only
+  `void deleteAll()`, implemented by whatever holds the sketch's records. The real repository
+  replaces it, and the tests stay as they are. Don't use `@DirtiesContext` instead: it starts the
+  whole application again for every test, and a new database with it once the first component is
+  applied.
 - An id may have more than one test when one statement needs several cases. Each of them starts
   with the same id.
 
@@ -400,6 +402,21 @@ class OrdersPageTests {
 - `assertRows` compares a list's rows with a table whose header names the `wicket:id`s to read,
   in the order the page shows them. When the order matters, sort in the query.
 - Every locator has to match exactly one component. For "none", use `kit.assertCount(locator, 0)`.
+- A page the user may not open throws under `WicketTester`; only the running application answers 403:
+
+  ```java
+  @Test
+  @WithMockUser(roles = "CUSTOMER")
+  void givenACustomer_whenTheInvoicesOpen_thenTheyAreRefused(WicketTester tester) {
+      // given a customer signed in
+
+      // when
+      var outcome = catchThrowable(() -> tester.executeUrl("invoices"));
+
+      // then
+      assertThat(outcome).hasRootCauseInstanceOf(AccessDeniedException.class);
+  }
+  ```
 - For a `WicketTester` method the testkit doesn't wrap, pass it `kit.pathOf(locator)`.
 
 The tester runs the application's own `WebApplication` bean, so `WicketApplication` has to be a
@@ -539,7 +556,8 @@ public class SampleData {
 - **`SampleClock`** moves forward while the data is created and follows the real time afterwards
   (`live()`), so records get believable dates. The application reads time from a `Clock` bean.
 - **`SignedInAs`** runs a facade call as a user, so `@PreAuthorize` holds; with Spring Security,
-  create the personas' accounts first, through the facade that owns users.
+  create the personas' accounts first, through the facade that owns users, or while there is none,
+  through the sketch's `InMemoryUserDetailsManager` (`layout.md`, Signing in).
 - **`Personas`** names who to sign in as, one per actor of the system brief. The sketch toolbar
   and the screenshot tour use them.
 - **`fullstack4j.sample-data`** picks the data: `full` (the default here) or `empty`, for the
@@ -593,6 +611,7 @@ its page is missing, refused or redirected. Its message names the persona, the p
 | `@MockitoBean` | `org.springframework.test.context.bean.override.mockito` |
 | `AopTestUtils` | `org.springframework.test.util` |
 | `TransactionTemplate` | `org.springframework.transaction.support` |
+| `@WithMockUser` | `org.springframework.security.test.context.support` |
 | `catchThrowable` (static import from `Assertions`) | `org.assertj.core.api` |
 | `MongoDbReplicaSetConfiguration`, `PostgreSqlConfiguration` | `dev.jbaby.fullstack4j.springboot.test` |
 | `@WicketTest` | `dev.jbaby.wicket.springboot.test` |
@@ -625,6 +644,8 @@ package once per project, and adjust the `package` line and the application clas
 | `Module 'x' depends on module 'y' via … Allowed targets: …` | The named interface is missing from `x`'s `allowedDependencies`. Add it (`"y :: control"`, `"y :: events"`) to `@ApplicationModule(allowedDependencies = …)` and record it in the root's `## Components`, but only if the dependency is intended. |
 | `No named interface named 'events' found!` | A component's `allowedDependencies` names an interface the other component doesn't have yet. Create the event's record there, or leave the dependency out until you do (`spec.md`, Listening components). |
 | `No active transaction` in a listener's test | The test calls the bean itself, without the transaction the listener gets from Spring Modulith. Use the `deliver` helper under [Repeated delivery](#repeated-delivery). |
+| `initializationError` in an `@ApplicationModuleTest`, with one of the messages above, while `ArchitectureTests` passes | Not a problem of that test. Spring Modulith checks the modules once per test run and reports a violation in whichever test comes first. Run `./mvnw test -Dtest=ArchitectureTests` to see it there, and fix it as the message says. |
+| `Expected status 403 for the last response, but it was 500` | `WicketTester` runs without Spring Security's filters, which turn a refusal into a 403 or the sign-in page. Assert the exception instead, under [Page tests](#page-tests). The screenshot tour shows the real 403. |
 | `Cycle detected` | Two components depend on each other. Turn one direction into an event. |
 | `[ordering: requirements without a test]` … `R2.3` | Write the test for that id in that component. While you apply several components one by one, the ones you haven't reached yet show up here too; that's expected. |
 | `[ordering: tests without a requirement]` … `R4.1` | A test names an id the spec doesn't have. Ask the user: declare it in the spec, or remove the test. |

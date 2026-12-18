@@ -14,6 +14,7 @@
 - [Calls between business components](#calls-between-business-components)
 - [The shared layout](#the-shared-layout)
 - [The root package](#the-root-package)
+- [Signing in](#signing-in)
 - [Moving a Spring MVC application over](#moving-a-spring-mvc-application-over)
 - [Imports](#imports)
 
@@ -119,6 +120,7 @@ public class Orders {
   field injection in Spring beans.
 - Public methods are the operations from the spec. A public method with no operation is drift.
 - With Spring Security, put `@PreAuthorize` on the operations that need it, here and nowhere else.
+  A page only some roles may open refuses the others itself ([The shared layout](#the-shared-layout)).
   `@Transactional`, `@PreAuthorize`, listeners and `@Scheduled` belong in the boundary only.
 - The facade hands its documents and JPA entities to its own BC's pages as they are. Other BCs
   only ever get records, from control ([Entities on pages](#entities-on-pages)).
@@ -171,9 +173,10 @@ public class Orders {
   `control` when other BCs will call it (expose that control as usual).
 - **Time comes from a `Clock` bean** (a `ClockConfiguration` in the root package), so sample data
   can give records believable dates.
-- **Authorization is real** from the start: `@PreAuthorize` on the facade, as it will stay. The
-  sketch's `SecurityConfiguration` may keep its accounts in an `InMemoryUserDetailsManager` until
-  the BC that owns users is applied.
+- **Authorization is real** from the start: `@PreAuthorize` on the facade, as it will stay, and
+  `onlyFor(…)` on the pages only some roles may open, the app map's included
+  ([The shared layout](#the-shared-layout)). `SecurityConfiguration` keeps the accounts in memory
+  until the BC that owns users is applied ([Signing in](#signing-in)).
 - **No persistence**: no repository, no persistence add-on, no Flyway. A project of sketches
   needs no database; the first `apply` adds it.
 - **The skin** is Shadwick's `Skin.SKETCH`, which looks hand-drawn so nobody mistakes the sketch
@@ -721,7 +724,41 @@ Fullstack4jRules.builder(ShopApplication.class, "shell")
 ```
 
 It is the one boundary other BCs' boundaries may use, and only their boundaries. Keep business
-logic out of it; it composes pages, nothing else.
+logic out of it; it composes pages, nothing else. So it needs no spec: its `package-info.java` has a
+title and a `>` line, and the system document shows it as the layout, not as a gap.
+
+With Spring Security, the base page also lets a page refuse whoever may not open it:
+
+```java
+package com.acme.shop.shell.boundary;
+
+public abstract class ShopPage extends WebPage {
+
+    /// Refuses the page to everyone without one of the roles.
+    protected static void onlyFor(String... roles) {
+        var access = AuthorityAuthorizationManager.hasAnyRole(roles)
+            .authorize(() -> SecurityContextHolder.getContext().getAuthentication(), null);
+        if (!access.isGranted()) {
+            throw new AccessDeniedException("only for " + String.join(", ", roles));
+        }
+    }
+}
+```
+
+```java
+public class InvoicesPage extends ShopPage {
+
+    public InvoicesPage() {
+        onlyFor("CLERK");
+    }
+}
+```
+
+- **Call it first in the constructor** of every page only some roles may open. In the app map such a
+  page has no facade yet, so nothing else would refuse anyone. Later it keeps the page closed even
+  when it calls only operations everyone may use.
+- **It replaces no `@PreAuthorize`**: the facade still checks each operation, whichever page calls it.
+- Hide the links to such pages from the other roles, in the layout's navigation.
 
 ## The root package
 
@@ -781,6 +818,53 @@ Before the first BC exists, the start page is just the heading with an empty `<n
 adds its link. If the home page belongs to a BC instead, `getHomePage()` names that page, and the
 page needs a type-level `@NamedInterface`. Keep business logic out of the root.
 
+## Signing in
+
+With Spring Security, a `SecurityConfiguration` in the root package says who has to sign in, and how.
+What each role may do stays with the facades and pages:
+
+```java
+package com.acme.shop;
+
+/// Who has to sign in, and how. What each role may do, the facades and pages decide.
+@Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
+class SecurityConfiguration {
+
+    @Bean
+    SecurityFilterChain security(HttpSecurity http) throws Exception {
+        return http
+            .authorizeHttpRequests(requests -> requests
+                .requestMatchers("/", "/error").permitAll()
+                .anyRequest().authenticated())
+            .formLogin(withDefaults())
+            .logout(logout -> logout.logoutSuccessUrl("/"))
+            .build();
+    }
+
+    // sketch: keeps the accounts in memory until the component that owns users is applied
+    @Bean
+    InMemoryUserDetailsManager accounts() {
+        return new InMemoryUserDetailsManager();
+    }
+}
+```
+
+- **`@EnableMethodSecurity`** switches `@PreAuthorize` on. Without it, every check on a facade is
+  silently ignored.
+- **Public pages** are listed by path, the start page here. Don't list roles per path: Wicket also
+  serves pages under addresses of its own, so a role check belongs on the page or the facade.
+- **The sign-in page** (`/login`) and the one that signs out (`/logout`) are Spring Security's own
+  here, which is enough for a sketch. For one in the application's look, put it in the shared layout's
+  component, mount it at `/login`, and use `.formLogin(login -> login.loginPage("/login").permitAll())`.
+  Spring Security then no longer offers a page for signing out either. Both forms post to Spring
+  Security, with its CSRF token; Shadwick's `SwLoginForm` and `SwUserMenu` do that (`shadwick` skill).
+- **Nothing to exempt for Wicket**: the Wicket Spring Boot Starter lets Wicket's forms and Ajax calls
+  through without a CSRF token, guards them itself, and opens the packaged CSS and scripts to
+  visitors. Leave out the CSRF exemptions that guides for other setups show.
+- **No accounts in main code.** A sketch starts without any; `SampleData` adds one for each persona
+  (`testing.md`, Sample data).
+
 ## Moving a Spring MVC application over
 
 Move one BC at a time; Wicket and Spring MVC run side by side meanwhile, since the Wicket Spring
@@ -814,6 +898,15 @@ The code shapes above leave out imports. The ones that aren't obvious:
 | `JpaRepository`, `@EntityGraph` | `org.springframework.data.jpa.repository` |
 | `@ResponseStatus` | `org.springframework.web.bind.annotation` |
 | `HttpStatus` | `org.springframework.http` |
+| `@PreAuthorize` | `org.springframework.security.access.prepost` |
+| `AccessDeniedException` | `org.springframework.security.access` |
+| `AuthorityAuthorizationManager` | `org.springframework.security.authorization` |
+| `SecurityContextHolder` | `org.springframework.security.core.context` |
+| `@EnableMethodSecurity` | `org.springframework.security.config.annotation.method.configuration` |
+| `HttpSecurity` | `org.springframework.security.config.annotation.web.builders` |
+| `withDefaults` (static import from `Customizer`) | `org.springframework.security.config` |
+| `SecurityFilterChain` | `org.springframework.security.web` |
+| `InMemoryUserDetailsManager` | `org.springframework.security.provisioning` |
 | `@SpringBean` | `org.apache.wicket.spring.injection.annot` |
 | `WicketOats`, `Oat`, `OatVariant` | `dev.jbaby.wicket.oat` |
 | `OatButton`, `OatSubmitButton` | `dev.jbaby.wicket.oat.components` |

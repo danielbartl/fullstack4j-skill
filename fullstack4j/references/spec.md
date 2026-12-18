@@ -327,10 +327,10 @@ the code: every public method of a facade has a caller in main code.
 
 Each capability gets a status: **planned** (in the system brief, with no code yet or only its page
 in the app map, whose `>` line starts with `Planned:`), **sketched** (code, and a spec whose `>`
-line starts with `Sketch:`), **no spec** (code without requirements),
-**specified** (requirements, not all proved) or **built** (every requirement proved). With a
-system brief, its capabilities are the capabilities; the other components are listed around
-them.
+line starts with `Sketch:`), **no spec** (code without requirements), **layout** (the shared
+layout, which needs none), **specified** (requirements, not all proved) or **built** (every
+requirement proved). With a system brief, its capabilities are the capabilities; the other
+components are listed around them.
 
 So the document is right when the briefs and specs follow these formats; a section with another
 name is left out.
