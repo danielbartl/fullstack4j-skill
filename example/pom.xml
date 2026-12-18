@@ -89,20 +89,20 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<plugin>
-				<!-- Wicket 11 needs Java 21: fail fast with a clear message instead of in the compiler -->
+				<!-- fullstack4j needs Java 25: fail fast with a clear message instead of in the compiler -->
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-enforcer-plugin</artifactId>
 				<executions>
 					<execution>
-						<id>require-jdk-21</id>
+						<id>require-jdk-25</id>
 						<goals>
 							<goal>enforce</goal>
 						</goals>
 						<configuration>
 							<rules>
 								<requireJavaVersion>
-									<version>[21,)</version>
-									<message>Build with JDK 21 or later: Wicket 11 needs it.</message>
+									<version>[25,)</version>
+									<message>Build with JDK 25 or later: fullstack4j needs it.</message>
 								</requireJavaVersion>
 							</rules>
 						</configuration>
