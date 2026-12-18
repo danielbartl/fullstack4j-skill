@@ -120,8 +120,8 @@ public class Orders {
 - Public methods are the operations from the spec. A public method with no operation is drift.
 - With Spring Security, put `@PreAuthorize` on the operations that need it, here and nowhere else.
   `@Transactional`, `@PreAuthorize`, listeners and `@Scheduled` belong in the boundary only.
-- The facade may hand documents and JPA entities to its own BC's pages. It never hands them to
-  other BCs.
+- The facade hands its documents and JPA entities to its own BC's pages as they are. Other BCs
+  only ever get records, from control ([Entities on pages](#entities-on-pages)).
 
 ## A sketch
 
@@ -164,8 +164,9 @@ public class Orders {
   app map says `> Planned: <the brief's one-liner>` instead, and stays planned.
 - **The methods are the real ones**: the names, parameters and return types `new` will turn into
   operations. Pages call them as they will call the real facade.
-- **The records the pages show** live in `entity`, as records. `apply` turns them into documents
-  or JPA entities, or keeps them as records the facade maps to.
+- **The records the pages show** live in `entity`, as records, with the name the document or JPA
+  entity will have: `apply` turns the one into the other. Ids are `Long`, or `String` when the
+  project is on MongoDB (`setup.md`, The first database).
 - **State lives where the real logic will**: in the facade when only its pages use it, in
   `control` when other BCs will call it (expose that control as usual).
 - **Time comes from a `Clock` bean** (a `ClockConfiguration` in the root package), so sample data
@@ -174,7 +175,7 @@ public class Orders {
   sketch's `SecurityConfiguration` may keep its accounts in an `InMemoryUserDetailsManager` until
   the BC that owns users is applied.
 - **No persistence**: no repository, no persistence add-on, no Flyway. A project of sketches
-  needs no database.
+  needs no database; the first `apply` adds it.
 - **The skin** is Shadwick's `Skin.SKETCH`, which looks hand-drawn so nobody mistakes the sketch
   for the product. Read it from a property, so `apply` switches it back in one place:
 
@@ -285,7 +286,9 @@ need no migration; old documents read the field as `null`, so handle `null` wher
 
 **With the JPA add-on**, an entity is a class: Hibernate needs a no-argument constructor and
 mutable fields. Keep the constructor `protected`, create instances through a factory that checks
-the rules, and change state through methods named after what happens, not setters:
+the rules, and change state through methods named after what happens, not setters. The accessors
+have the names a record's would have (`customer()`, not `getCustomer()`), so the pages of a sketch
+don't notice that its record became an entity; Hibernate reads the fields:
 
 ```java
 package com.acme.shop.ordering.entity;
@@ -294,23 +297,32 @@ package com.acme.shop.ordering.entity;
 @Table(name = "orders")
 public class Order {
 
+    @Embeddable
+    public record Line(String product, int quantity) {}
+
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String customer;
+
+    @ElementCollection
+    @CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))
+    @OrderColumn(name = "position")
+    private List<Line> lines;
 
     private Instant shippedAt;
 
     protected Order() {
     }
 
-    public static Order open(String customer) {
-        if (customer == null || customer.isBlank()) {
-            throw new IllegalArgumentException("an order needs a customer");
+    public static Order open(String customer, List<Line> lines) {
+        if (lines.isEmpty()) {
+            throw new IllegalArgumentException("an order needs lines");
         }
         var order = new Order();
         order.customer = customer;
+        order.lines = List.copyOf(lines);
         return order;
     }
 
@@ -321,26 +333,119 @@ public class Order {
         shippedAt = Instant.now();
     }
 
-    public Long getId() {
+    public Long id() {
         return id;
     }
 
-    public String getCustomer() {
+    public String customer() {
         return customer;
+    }
+
+    public List<Line> lines() {
+        return lines;
     }
 }
 ```
 
 ```java
 public interface OrderRepository extends JpaRepository<Order, Long> {
+
+    @EntityGraph(attributePaths = "lines")
+    List<Order> findByShippedAtIsNull();
 }
 ```
 
-Inside a transaction, Hibernate saves a changed entity by itself at commit. Give the schema to
-Flyway (`src/main/resources/db/migration`), not to `ddl-auto`. Map entities to small `Serializable`
-records before they reach a page (see [Pages](#pages-markup-and-mounts)).
+Inside a transaction, Hibernate saves a changed entity by itself at commit, so the facade's `ship`
+needs no `save`.
 
-**Rejections** use plain JDK exceptions, and tests for `If … then` requirements assert exactly
+### The schema
+
+With JPA, Flyway owns the schema, and Hibernate only checks at startup that the entities fit it:
+
+```properties
+# Flyway owns the schema (db/migration); Hibernate only checks that the entities fit it
+spring.jpa.hibernate.ddl-auto=validate
+```
+
+Migrations are `src/main/resources/db/migration/V<number>__<what>.sql`, numbered across the whole
+project. Each BC brings its own (`V2__ordering.sql`, `V3__billing.sql`). Flyway refuses a migration
+that changed after it ran, so once one has left your machine, a change is a new migration.
+
+**The first one creates Spring Modulith's table**, where `spring-modulith-starter-jpa` keeps the
+events on their way to the listeners. Nothing else creates it: with `validate` the application
+doesn't start without it, and without `validate` the first event with a listener fails together with
+the transaction that published it. `V1__event_publication.sql`, for PostgreSQL:
+
+```sql
+-- Spring Modulith's event publication registry
+create table event_publication (
+    id                     uuid                     not null primary key,
+    listener_id            text                     not null,
+    event_type             text                     not null,
+    serialized_event       text                     not null,
+    publication_date       timestamp with time zone not null,
+    completion_date        timestamp with time zone,
+    status                 text,
+    completion_attempts    int,
+    last_resubmission_date timestamp with time zone
+);
+
+create index event_publication_serialized_event_hash_idx
+    on event_publication using hash (serialized_event);
+create index event_publication_by_completion_date_idx
+    on event_publication (completion_date);
+```
+
+That is Spring Modulith 2.2's own definition. For another version or database, copy it from
+`spring-modulith-events-jdbc`, under `org/springframework/modulith/events/jdbc/schemas/v2/`.
+
+Then `V2__ordering.sql`, for the `Order` above:
+
+```sql
+create table orders (
+    id         bigint generated by default as identity primary key,
+    customer   varchar(255) not null,
+    shipped_at timestamp with time zone
+);
+
+create table order_line (
+    order_id bigint       not null references orders (id),
+    position int          not null,
+    product  varchar(255) not null,
+    quantity int          not null,
+    primary key (order_id, position)
+);
+```
+
+- **Ids** are `identity` columns, with `GenerationType.IDENTITY` on the entity. A plain
+  `@GeneratedValue` expects a sequence (`orders_seq`) instead.
+- **Names**: `shippedAt` is the column `shipped_at`. Name the table with `@Table` when the entity's
+  name is an SQL keyword, as `order` is.
+- **Types**: `String` is `varchar(n)`, `Long` is `bigint`, `int` is `int`, `boolean` is `boolean`,
+  `Instant` is `timestamp with time zone`.
+- **Rules the spec states** may stand in the schema too, when two requests at once could get past the
+  entity's check: a name that is taken once is a `unique` index. The facade still checks first, so
+  the user gets a message and not a database error.
+
+### Entities on pages
+
+One rule: **a BC's pages use that BC's documents and JPA entities directly; other BCs only ever get
+records.** Don't write a second set of records just for the BC's own pages.
+
+- A page reads them while it renders, through `LoadableDetachableModel`, and keeps none of them
+  between requests: it captures the id ([Pages](#pages-markup-and-mounts)).
+- A page changes nothing on an entity. It calls the facade, which does that in a transaction.
+- With JPA, a page sees only what the facade loaded. The transaction ends with the facade's call,
+  and a list inside an entity (`lines`) is loaded only when somebody reads it, which then fails on
+  the page with a `LazyInitializationException`. Name what the page shows in the repository:
+  `@EntityGraph(attributePaths = "lines")` on the query. Spring Boot's `open-in-view` doesn't help:
+  it works for Spring MVC, and Wicket's pages don't go through that.
+- When a page shows something no entity holds (a count, values of two entities), the facade returns
+  a record for it, which lives in `entity`.
+
+### Rejections
+
+Rejections use plain JDK exceptions, and tests for `If … then` requirements assert exactly
 these:
 
 - input that is wrong in itself (blank name, no lines, a day in the past):
@@ -462,7 +567,7 @@ class OrderMounts implements WicketMounts {
 - A page that the user may not open throws Spring Security's `AccessDeniedException`, and the
   Wicket Spring Boot Starter answers 403. An unknown id lets the facade's exception through: 404
   when its class carries `@ResponseStatus(HttpStatus.NOT_FOUND)`
-  ([Rejections](#documents-jpa-entities-and-repositories)), otherwise 500.
+  ([Rejections](#rejections)), otherwise 500.
 - Link to another BC's page by its path in the markup (`<a href="invoices">`), not by its class:
   its boundary is not yours to use. Link back to the start page with
   `new BookmarkablePageLink<>("home", getApplication().getHomePage())`.
@@ -705,8 +810,8 @@ The code shapes above leave out imports. The ones that aren't obvious:
 | `@Document` | `org.springframework.data.mongodb.core.mapping` |
 | `@Id` (documents) | `org.springframework.data.annotation` |
 | `MongoRepository` | `org.springframework.data.mongodb.repository` |
-| `@Entity`, `@Id`, `@GeneratedValue`, `@Table` (JPA) | `jakarta.persistence` |
-| `JpaRepository` | `org.springframework.data.jpa.repository` |
+| `@Entity`, `@Id`, `@GeneratedValue`, `@Table`, `@Embeddable`, `@ElementCollection`, `@CollectionTable`, `@JoinColumn`, `@OrderColumn` (JPA) | `jakarta.persistence` |
+| `JpaRepository`, `@EntityGraph` | `org.springframework.data.jpa.repository` |
 | `@ResponseStatus` | `org.springframework.web.bind.annotation` |
 | `HttpStatus` | `org.springframework.http` |
 | `@SpringBean` | `org.apache.wicket.spring.injection.annot` |
