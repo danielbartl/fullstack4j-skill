@@ -115,7 +115,7 @@
         "url": "https://github.com/danielbartl/wicket-oat.git",
         "path": "wicket-oat",
         "ref": "v0.8.0",
-        "sha": "871e9cab736c7a3a7939d613f7ba4bc98fc237f8"
+        "sha": "3f65c9fd8b6d282c3dda3f4942645554102e742c"
       },
       "description": "Wicket Oat, the themeable component library for Apache Wicket: buttons, forms, cards, dialogs, tabs, toasts and themes.",
       "author": {
