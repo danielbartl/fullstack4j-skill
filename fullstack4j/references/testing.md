@@ -564,6 +564,9 @@ slates, a second class runs the same tour with `@TestPropertySource(properties =
 "fullstack4j.sample-data=empty")`. The tour records what each persona got on each page (200, 403,
 redirected), which the document shows as who may open what: check it against the briefs.
 
+The tour fails when a page answers with a server error, or when a stop gives no screenshot because
+its page is missing, refused or redirected. Its message names the persona, the page and the answer.
+
 ## Imports
 
 | Type | Package |
@@ -609,6 +612,7 @@ package once per project, and adjust the `package` line and the application clas
 | A listener test sees no effect, or sees it only sometimes | The listener is asynchronous. Use `Scenario.publish(…).andWaitForStateChange(…)`, or call the target bean as shown under [Repeated delivery](#repeated-delivery). |
 | `Could not find a valid Docker environment` | Testcontainers needs a running Docker (or compatible) daemon. |
 | `Container startup failed for image mongo:8.0`, and the container log says `Linux kernel versions 6.19 and newer has a known incompatibility` | The kernel running Docker is between 6.19 and 7.0.13, which MongoDB 8 refuses (`uname -r`). Not a code problem: tell the user. Until the kernel is 7.0.14 or later, run the build with `FULLSTACK4J_TEST_MONGODB_IMAGE=mongo:7.0`. Don't switch to MongoDB 9.0 or 8.2; they start but have the same bug. |
+| `The screenshot tour … got no screenshot of:` | `500`: open that page as that persona and fix it. A stop with `404`, `403` or `redirected to …`: its id doesn't exist in this sample data, or its persona may not open the page. |
 | `No ParameterResolver registered for parameter [… WicketTester …]` | The test class has `@SpringBootTest` instead of `@WicketTest`. |
 | `MarkupNotFoundException` | The page's HTML is missing, misnamed, or not under `src/main/resources/<package path>/`. A stale copy in `target/classes` can hide this until the next `clean`. |
 

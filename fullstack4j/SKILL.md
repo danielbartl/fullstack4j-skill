@@ -136,16 +136,19 @@ for the app map. The output is real boundary code that people click through; the
 1. **Read the briefs** in `docs/briefs/` and what exists: the root package, the shared layout,
    other BCs' pages.
 2. **With the system brief, sketch the app map first**: the shared layout with its navigation,
-   and one main page per capability, each saying what it will show. Get the map confirmed.
+   and one main page per capability, each saying what it will show. Such a capability's
+   `package-info.java` has a `> Planned: …` line carrying the brief's one-liner, so the system
+   document doesn't take its page for a sketch. Get the map confirmed.
 3. **Propose the screens** from the brief's main scenario, one per step that needs one, the
    epicenter first: the screen the capability exists for. Name each screen's states: full, empty
    (the blank slate a new user sees first), and the errors its inputs can have. Get them
    confirmed before writing code.
 4. **Write the sketch** in the BC: a `package-info.java` with the title, a `> Sketch: …` line
-   carrying the brief's one-liner, and `@ApplicationModule`; pages and markup in `boundary`, the
-   bean that mounts them, the records the pages show in `entity`, and a facade with the methods
-   the real one will have, keeping its records in memory. Logic other BCs will call goes in `control`, in memory too. No
-   persistence, no Flyway. Put the authorization (`@PreAuthorize`) where it will stay.
+   carrying the brief's one-liner (in place of the app map's `> Planned: …`), and
+   `@ApplicationModule`; pages and markup in `boundary`, the bean that mounts them, the records the
+   pages show in `entity`, and a facade with the methods the real one will have, keeping its
+   records in memory. Logic other BCs will call goes in `control`, in memory too. No persistence,
+   no Flyway. Put the authorization (`@PreAuthorize`) where it will stay.
 5. **Write the sample data**: the BC's part of `SampleData` (test code) creates records through
    the facade, and `src/test/resources/faker/<component>.yml` holds the brief's own words for
    Datafaker ([references/testing.md](references/testing.md), Sample data). Name a persona per
@@ -211,10 +214,13 @@ capability brief.
      ([references/layout.md](references/layout.md) says where it goes and how it looks). In a
      brand-new BC, first create the facade and entities with methods that throw
      `UnsupportedOperationException`, so the tests compile and fail for the right reason.
-     **A sketched BC** already has its facade: write the tests, then replace the in-memory body
-     with entities, repositories and control, and add the persistence add-on and its schema if
-     the project has none yet. Keep the pages, the mounts, the facade's signatures and
-     `SampleData`; switch the skin back to the application's own once no BC is a sketch.
+     **A sketched BC** already has its facade, and keeps most rules in memory, so its tests may pass the
+     first time they run. A test nobody saw fail proves little: break the rules they are about in
+     the sketch (drop a check, the order, a `@PreAuthorize`), see those tests fail, and undo it.
+     Then replace the in-memory body with entities, repositories and control, and add the
+     persistence add-on and its schema if the project has none yet. Keep the pages, the mounts, the
+     facade's signatures and `SampleData`; switch the skin back to the application's own once no BC
+     is a sketch.
    - **Code to spec:** a public method on the BC's facade or control with no operation, a test
      naming an id the spec doesn't have, or a document or JPA entity missing from
      `## Entities`. Don't add it to the spec yourself. Report it and let the user decide whether
@@ -232,7 +238,8 @@ green `./mvnw verify` for the whole project.
 
 1. Run `./mvnw verify -Dfullstack4j.docs`. It runs every test and writes
    `target/fullstack4j-docs/index.html`; with the screenshot add-on, the tour adds the screens
-   ([references/testing.md](references/testing.md), The screenshot tour).
+   ([references/testing.md](references/testing.md), The screenshot tour). When the tour fails, a
+   page is broken or a stop is wrong: fix that first, or its screens are missing.
 2. Read `gaps.html` and report it: planned capabilities, sketches without a spec, requirements
    not proved, the briefs' open issues. Give the user the path to `index.html`.
 
