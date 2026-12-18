@@ -138,7 +138,8 @@ for the app map. The output is real boundary code that people click through; the
 2. **With the system brief, sketch the app map first**: the shared layout with its navigation,
    and one main page per capability, each saying what it will show. Such a capability's
    `package-info.java` has a `> Planned: …` line carrying the brief's one-liner, so the system
-   document doesn't take its page for a sketch. Get the map confirmed.
+   document doesn't take its page for a sketch. A page only some actors may open refuses the others
+   (`layout.md`, The shared layout and Signing in). Get the map confirmed.
 3. **Propose the screens** from the brief's main scenario, one per step that needs one, the
    epicenter first: the screen the capability exists for. Name each screen's states: full, empty
    (the blank slate a new user sees first), and the errors its inputs can have. Get them
@@ -161,7 +162,8 @@ for the app map. The output is real boundary code that people click through; the
    brief's open issues, and suggest `/fullstack4j new <component>`.
 
 A sketch has no spec yet, so no requirement tests: `SpecTraceabilityTests` ignores a BC without
-requirements. Page tests may come with it.
+requirements. Page tests may come with it
+([references/testing.md](references/testing.md) shows how they start empty without a repository).
 
 ### `new`: declare a business component or extend one
 
