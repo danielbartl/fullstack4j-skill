@@ -123,7 +123,7 @@ The plugin brings the skills it builds on:
   style it follows with a few stated exceptions for Spring and Wicket.
 - [wicket-testkit](https://github.com/danielbartl/wicket-testkit), for the page tests, which find
   components by type, `wicket:id`, label and row instead of by WicketTester paths. It is the
-  skill of wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.0 brings.
+  skill of wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.1 brings.
 
 Install the skill for your UI add-on next to it: `claude plugin install wicket-oat@fullstack4j`
 ([Wicket Oat](https://github.com/danielbartl/wicket-oat) 0.8.0) or

@@ -118,7 +118,7 @@ The parent is `spring-boot-starter-parent` 4.2.x; the starters 0.8.x are built f
         <dependency>
             <groupId>dev.jbaby</groupId>
             <artifactId>fullstack4j-dependencies</artifactId>
-            <version>0.8.0</version>
+            <version>0.8.1</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>

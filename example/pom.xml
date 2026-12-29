@@ -28,7 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
-		<fullstack4j.version>0.8.0</fullstack4j.version>
+		<fullstack4j.version>0.8.1</fullstack4j.version>
 	</properties>
 
 	<!-- Pins the starters, Spring Modulith, Wicket and the add-ons: nothing below names a version -->
