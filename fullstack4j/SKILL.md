@@ -1,7 +1,7 @@
 ---
 name: fullstack4j
-description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a clickable sketch or a spec; when you want sample data, screenshots or a human-readable document of the system; when you set up a new fullstack4j project or move an existing Spring MVC application to fullstack4j; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j sketch <component-or-brief>` to build the screens first, `/fullstack4j new <component-or-feature>` to declare a spec, `/fullstack4j apply <component>` to make the code match it, or `/fullstack4j doc` to write the system document.
-argument-hint: "sketch|new|apply|doc <component-or-feature>"
+description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a clickable sketch or a spec; when you recover briefs from existing code; when you want sample data, screenshots or a human-readable document of the system; when you set up a new fullstack4j project or move an existing Spring MVC application to fullstack4j; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j recover` to write the briefs of an existing application, `/fullstack4j sketch <component-or-brief>` to build the screens first, `/fullstack4j new <component-or-feature>` to declare a spec, `/fullstack4j apply <component>` to make the code match it, or `/fullstack4j doc` to write the system document.
+argument-hint: "recover|sketch|new|apply|doc <component-or-feature>"
 ---
 
 # fullstack4j
@@ -34,8 +34,15 @@ system brief → capability brief → sketch → new → apply → doc
 
 Each step may be skipped: a small feature goes from a sentence straight to `new`.
 
-**An existing application** in layers moves over one capability at a time, with `new` and `apply`
-and the old code running next to the new. Read [references/migration.md](references/migration.md)
+**An existing application** in layers has code but no briefs. **`recover`** writes them from the code,
+so it joins the flow where a new system starts:
+
+```
+old code → recover → system brief, capability briefs → new → apply → doc
+```
+
+It then moves over one capability at a time, with `new` and `apply` and the old code running next to
+the new. Read [references/migration.md](references/migration.md)
 before the first step: it says how the stack comes in, how the spec is won from the old code, and in
 which small steps the code moves.
 
@@ -132,6 +139,23 @@ Read the mode and the BC or feature from the invocation (`/fullstack4j apply ord
 mode is missing, infer it: no spec yet means `new`; a spec whose tests are missing or red means
 `apply`; otherwise ask.
 
+### `recover`: the briefs of an existing application
+
+The input is an application without briefs. The output is `docs/briefs/`: the system brief, one brief
+per capability, and `evidence.md`, which says where each statement comes from. It changes no code. Read
+[references/recovery.md](references/recovery.md) first; the steps are its own:
+
+1. **Read the application once**: its ways in, actors, words, data, rules and tests.
+2. **Group the entry points by goal**: what somebody wants to get done, not one per request.
+3. **Propose the carving** of the goals into capabilities, with the closest alternative, and get it
+   confirmed.
+4. **Compare what each place says about each input**: template, checks when creating and when changing,
+   schema, other ways in. Where they agree is a rule; where they don't is an open issue.
+5. **Try the doubtful ones** on the running application, started locally on a throwaway database.
+6. **Write the briefs** in the format of `system-brief` and `capability-brief`, marked as recovered.
+7. **Report the open issues** and offer to go through them. Mission, success measures and scope come
+   from the user, never from the code. Suggest `/fullstack4j new <component>` for the first capability.
+
 ### `sketch`: the screens before the logic
 
 The input is a capability brief or a BC name with its brief in `docs/briefs/`, or the system brief
@@ -192,7 +216,9 @@ capability brief.
    complete draft spec with every default you chose marked, and let the user correct it.
 
    **A capability brief** is this step already done: take its scenarios, rules and data as the
-   answers, ask only what its `## Open issues` lists, and go on with step 4.
+   answers, ask only what its `## Open issues` lists, and go on with step 4. If its first line still
+   says it was recovered from the code and not confirmed, nobody has agreed to it yet: show the user
+   its scenarios and rules, and get them confirmed or corrected first.
 
    **A sketch** answers more: each public facade method is an operation (challenge each: does a
    screen need it?), the records are the entities, each form's checks are `If … then`
@@ -201,7 +227,8 @@ capability brief.
 
    **Old code** of an application that is moving over answers most of it, and raises questions of its
    own: rules that stand only in a template, or hold for the form and not for the endpoint
-   ([references/migration.md](references/migration.md), Step 2).
+   ([references/migration.md](references/migration.md), Step 2). `recover` has asked them already if
+   there is a brief.
 4. **Write the spec** into the BC's `package-info.java` following
    [references/spec.md](references/spec.md). When extending, add new ids and never renumber or
    reuse old ones.
@@ -315,7 +342,7 @@ src/test/java/com/acme/shop/
 ├── SampleData.java            records created through the facades, personas
 └── ordering/OrdersTests.java  one @Test per requirement id
 src/test/resources/faker/ordering.yml   the component's words, for Datafaker
-docs/briefs/                   system-brief.md, ordering-brief.md
+docs/briefs/                   system-brief.md, ordering-brief.md; evidence.md while moving over
 ```
 
 Wicket markup goes under `src/main/resources`, because the build only copies resources from
@@ -348,6 +375,8 @@ Read them when the step calls for them, not all up front.
 - [references/layout.md](references/layout.md): BC anatomy, naming, and the code shape of
   facades, control, documents, JPA entities, repositories, pages, mounts, events, listeners and
   calls between BCs; the shared layout. Read before adding classes to a BC or wiring BCs together.
+- [references/recovery.md](references/recovery.md): writing the briefs of an existing application from
+  its code: goals, capabilities, the rules nobody wrote down, and the evidence. Read before `recover`.
 - [references/migration.md](references/migration.md): moving an existing Spring MVC application
   over, one capability at a time, and what goes wrong on the way. Read before touching such an
   application.
@@ -362,4 +391,5 @@ Read them when the step calls for them, not all up front.
   class name, and in `ScreenTourTests` the database configuration and the stops.
 
 The spec format follows SBCE by Adam Bien (sbce.space), the code layout his BCE, and the
-requirements use EARS by Alistair Mavin.
+requirements use EARS by Alistair Mavin. The method of `recover` derives from the
+`reverse-engineer` skill of the AI Unified Process Marketplace by Simon Martinelli (Apache-2.0).

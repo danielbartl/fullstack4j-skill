@@ -281,6 +281,10 @@ The briefs end by handing off to `/sbce new`; in a fullstack4j project run `/ful
 with the brief, or `/fullstack4j new` to skip the sketch. Keep the briefs after the spec exists:
 they hold the why that the spec leaves out, and the document shows them.
 
+For an existing application, `/fullstack4j recover` writes both briefs from the code
+([recovery.md](recovery.md)). A brief that starts with `> Recovered from the code, not confirmed`
+is a draft: get it confirmed before you write a spec from it.
+
 ## From a sketch to a spec
 
 A sketch (`layout.md`, A sketch) already answers most of what `new` asks:

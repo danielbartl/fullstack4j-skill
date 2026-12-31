@@ -54,6 +54,10 @@ JavaScript build.
 - **`/fullstack4j doc`** writes the system document: a static site for stakeholders, developers
   and architects, built from the briefs, the specs, the test results and the screenshots, with
   what is planned, sketched, specified or built, and the gaps.
+- **`/fullstack4j recover`** writes the briefs of an application that has none, from its code: the
+  goals behind its pages and endpoints, the capabilities they form, and the rules nobody wrote down. It
+  compares what the form, the checks and the schema say about each input, tries the doubtful ones on the
+  running application, and lists what it can't know as open issues for you.
 - **An existing Spring MVC application** moves over one capability at a time with the same two
   commands, `new` and `apply`, while its old pages keep running next to the new ones. The skill
   first reads the rules from the old code, asks about the doubtful ones, and runs the new tests
@@ -164,8 +168,8 @@ point them at the `fullstack4j/` folder, or copy it to wherever your agent looks
 fullstack4j/            the skill, and the plugin
 ├── .claude-plugin/
 │   └── plugin.json     plugin metadata, bce, java-conventions and wicket-testkit as dependencies
-├── SKILL.md            rules and the sketch/new/apply/doc workflow
-├── references/         spec format, component layout, testing, project setup, migration
+├── SKILL.md            rules and the recover/sketch/new/apply/doc workflow
+├── references/         spec format, component layout, testing, project setup, recovery, migration
 └── assets/             ArchitectureTests, SpecTraceabilityTests, ScreenTourTests
 example/                the shop from the screenshots, built with the skill's rules
 docs/screenshots/
@@ -224,6 +228,11 @@ requirements that each have a test, comes from [SBCE](https://sbce.space) by Ada
 boundary-control-entity layout from his [`bce`](https://airails.dev) skill, which fullstack4j
 specializes for Spring Boot, Wicket and Spring Modulith. The requirement patterns are [EARS](https://alistairmavin.com/ears/) by
 Alistair Mavin.
+
+The way `recover` reads an application (goals instead of endpoints, everything a draft until someone
+approves it) derives from the `reverse-engineer` skill of the
+[AI Unified Process Marketplace](https://github.com/AI-Unified-Process/marketplace) by Simon
+Martinelli (Apache-2.0); its output is Adam Bien's briefs.
 
 ## License
 

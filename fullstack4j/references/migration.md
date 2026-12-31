@@ -18,9 +18,12 @@ stop in between.
 ## The order of things
 
 1. **The stack**, once: Wicket, Spring Modulith and the checks, next to the untouched old code.
-2. **`/fullstack4j new <capability>`**: the spec, from what the old code does and what it should do.
-3. **`/fullstack4j apply <capability>`**: the code moves, in four small steps.
-4. Again from 2 with the next capability, and at the end the old packages, templates and
+2. **`/fullstack4j recover`**, once: the briefs, from what the old code does, and the questions it
+   raises ([recovery.md](recovery.md)). It changes no code, so it can also come first, to see what
+   there is before deciding to move. For one small capability, go straight to 3.
+3. **`/fullstack4j new <capability>`**: the spec, from its brief and the answers.
+4. **`/fullstack4j apply <capability>`**: the code moves, in four small steps.
+5. Again from 3 with the next capability, and at the end the old packages, templates and
    dependencies go.
 
 The old tests keep running until the code they cover has moved. If a capability has none, the
@@ -90,7 +93,11 @@ cover that they still render.
 
 ## Step 2: the spec, from what the old code does
 
-`/fullstack4j new` runs as usual; the old code gives most of the answers. Read everything the
+With briefs from `/fullstack4j recover`, the carving is confirmed and the questions below are asked:
+`new` asks what is still open and writes the spec. An answer marked `changes today's behaviour` in
+`evidence.md` is an id whose test has to be red against the old code.
+
+Without them, `/fullstack4j new` runs as usual; the old code gives most of the answers. Read everything the
 capability touches: controllers, services, templates, form objects, queries, constraints in the
 schema, scheduled jobs, REST endpoints and tests.
 
