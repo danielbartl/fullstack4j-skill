@@ -147,9 +147,32 @@ For Wicket projects that don't follow fullstack4j, install the wicket-testkit sk
 with `claude plugin install wicket-testkit@fullstack4j`, and add
 `dev.jbaby:wicket-testkit:0.5.0` in test scope to the project.
 
-The plugin follows this repository's commits. To get the latest, run
-`/plugin marketplace update fullstack4j`, or turn on auto-update for the marketplace under
-**Marketplaces** in `/plugin`.
+### Update
+
+Claude Code doesn't update a plugin from this marketplace by itself unless you say so:
+
+- **Once:** run `/plugin`, go to **Marketplaces**, choose `fullstack4j`, and pick
+  **Update marketplace**. That updates every skill you installed from it.
+- **Always:** turn on auto-update in the same place. Claude Code then updates them when it starts.
+- **For a team:** set it in the project's `.claude/settings.json`, committed with the code:
+
+  ```json
+  {
+    "extraKnownMarketplaces": {
+      "fullstack4j": {
+        "source": { "source": "github", "repo": "danielbartl/fullstack4j-skill" },
+        "autoUpdate": true
+      }
+    },
+    "enabledPlugins": { "fullstack4j@fullstack4j": true }
+  }
+  ```
+
+- **One skill, from the terminal:** `claude plugin update fullstack4j@fullstack4j`. The command
+  `claude plugin marketplace update` alone only refreshes the list of what is available.
+
+Then run `/reload-plugins`, or start a new session. An update to the skill changes nothing in your
+project: the starters move when you raise their version in the pom, or ask for `/fullstack4j prepare`.
 
 Without the plugin, copy the skill folder instead:
 
@@ -160,6 +183,8 @@ cp -r fullstack4j ~/.claude/skills/fullstack4j
 # or for one project, committed with it
 cp -r fullstack4j <your-project>/.claude/skills/fullstack4j
 ```
+
+To update such a copy, pull this repository and copy the folder again.
 
 Add the skills it builds on (above) the same way. Other agents:
 point them at the `fullstack4j/` folder, or copy it to wherever your agent looks for skills.
