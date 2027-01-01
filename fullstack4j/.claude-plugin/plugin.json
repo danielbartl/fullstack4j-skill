@@ -20,8 +20,6 @@
     "ears"
   ],
   "dependencies": [
-    "bce",
-    "java-conventions",
     "wicket-testkit"
   ]
 }

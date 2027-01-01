@@ -59,7 +59,7 @@ and page tests alike, is written for that reader:
   sets up the state the case starts from, `// when` does the one thing the case is about, and
   `// then` checks what came of it. When there is nothing to set up, say so
   (`// given no orders`) and leave the block empty. These three comments are the exception to
-  `java-conventions`' "no comments" default: they are the outline a reader scans.
+  "no comments" ([java.md](java.md)): they are the outline a reader scans.
 - **One action per test.** If the `when` needs two steps, the case is really two cases, or the
   first step belongs in `given`.
 - **Assert outcomes only**: what a user or another component can observe. That is the value an

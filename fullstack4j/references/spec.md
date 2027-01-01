@@ -251,8 +251,8 @@ line is the source.
 
 ## From briefs to specs
 
-Before a spec exists, the `system-brief` and `capability-brief` skills (airails) may have run the
-stakeholder interview. Their output lives in `docs/briefs/`, as `system-brief.md` and
+Before a spec exists, `/fullstack4j brief` may have run the interview with the people who know
+([briefs.md](briefs.md)). Its output lives in `docs/briefs/`, as `system-brief.md` and
 `<component>-brief.md` (`<component>-<addition>-brief.md` for an addition to an existing one), so
 the system document finds them. It maps onto fullstack4j like this:
 
@@ -269,17 +269,22 @@ the system document finds them. It maps onto fullstack4j like this:
 | Capability brief | The component's spec |
 |---|---|
 | Capability | the `# Title` and `>` line |
-| Main scenario | `## Operations` (sbce's `## Boundary`), each step a `When … shall` statement |
+| Main scenario | `## Operations`, each step a `When … shall` statement |
 | Inputs, extensions | `If … then` statements; optional paths `Where …` |
+| Guarantees | part of the `If … then` statement of each failure that could break it ("… shall refuse it and leave the item available"), or a statement of its own |
 | Lifecycle | `While …` statements |
+| Measurable limits | no requirement: a test on time fails by chance. They stay in the brief and are measured apart from `verify` |
 | Entities | `## Entities` |
 | Out of scope | `## Out of scope` |
 | Decisions | `## Decisions` |
 | Open issues | the only questions `/fullstack4j new` still asks |
+| Notes | for the step they name |
 
-The briefs end by handing off to `/sbce new`; in a fullstack4j project run `/fullstack4j sketch`
-with the brief, or `/fullstack4j new` to skip the sketch. Keep the briefs after the spec exists:
-they hold the why that the spec leaves out, and the document shows them.
+A brief written as a user story works the same way: each acceptance criterion is a statement, Given
+as `While …`, When as `When …` or `If …`, Then as what the component shall do.
+
+After a brief, run `/fullstack4j sketch`, or `/fullstack4j new` to skip the sketch. Keep the briefs
+after the spec exists: they hold the why that the spec leaves out, and the document shows them.
 
 For an existing application, `/fullstack4j recover` writes both briefs from the code
 ([recovery.md](recovery.md)). A brief that starts with `> Recovered from the code, not confirmed`

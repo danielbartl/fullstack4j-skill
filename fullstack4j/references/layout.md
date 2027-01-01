@@ -21,7 +21,7 @@
 
 A business component (BC) is a direct subpackage of the application's base package, and Spring
 Modulith treats it as a module. Its base package holds only the spec. Below it are three
-packages, after Adam Bien's boundary-control-entity pattern (the `bce` skill):
+packages, after the boundary-control-entity pattern:
 
 | `ordering.boundary` | `ordering.control` | `ordering.entity` |
 |---|---|---|
@@ -59,20 +59,31 @@ Documents, JPA entities and repositories stay unexposed. `public` on them only l
 
 Control is optional: a BC whose rules fit on its entities and whose facade stays short has only a
 boundary and an entity. Add control when another BC needs to call this one, or when the facade
-starts holding logic instead of handing work on. A BC without a boundary, only control and entity,
-is a *realization package* in `bce`'s terms: shared logic named after its domain concern
+starts holding logic instead of handing work on, or when it talks to another system. A BC without a
+boundary, only control and entity, is fine too: shared logic named after its domain concern
 (`pricing`), never a place for leftovers.
+
+**Put logic where its data is**: what concerns one entity's state is a method of that entity, work
+across several entities or components is control, and the facade only opens the transaction, checks
+who may, and hands on.
+
+**Calls to another system** (sending mail, an HTTP API, an AI model, a message queue) are control: a
+class named after what it does for the component (`Reminders`, not `MailClient`) wraps the library,
+and nothing else sees it. What comes *in* from another system enters through the boundary. So a
+listener that passes an event on to a queue stands in the boundary and calls control for the
+sending. Don't wait for another system inside a transaction that changes data: publish an event, and
+send from its listener.
 
 ## Naming
 
-- BC: one lowercase business word (`ordering`, `billing`, `shipping`). Not a technical layer
-  (`web`, `shared`, `util`, `config`, `domain`) and not an activity (`ordermanagement`).
+- BC: one lowercase business word (`ordering`, `billing`, `shipping`). Not a technical layer (`web`,
+  `shared`, `common`, `core`, `util`, `config`, `domain`, `data`, `model`, `service`) and not an
+  activity (`ordermanagement`).
 - Facade: the plural of what the BC manages (`Orders`, `Invoices`).
 - Control: named after its responsibility (`OrderBook`, `Pricing`, `Ledger`). No `*Service`,
   `*Manager`, `*Impl`, `*Creator` or `*Control`: the name says what the class is about, not what
   technical role it plays. The fullstack4j rules reject them, and `*Dto`.
-- Document or JPA entity: the singular noun (`Order`, `Invoice`). Repository:
-  `<Entity>Repository`.
+- Document or JPA entity: the singular noun (`Order`, `Invoice`). Repository: `<Entity>Repository`.
 - Page: `<Thing>Page` (`OrdersPage`), markup `<Thing>Page.html`. Mounts: `<Thing>Mounts`.
 - Event: what happened, in the past tense (`OrderShipped`, `InvoiceRaised`).
 - Records for other BCs: named after what they carry (`OrderSummary`).
