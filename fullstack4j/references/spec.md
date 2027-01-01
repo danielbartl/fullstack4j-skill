@@ -343,3 +343,21 @@ components are listed around them.
 
 So the document is right when the briefs and specs follow these formats; a section with another
 name is left out.
+
+### The diagrams
+
+From the starters 0.8.2 on, the document draws two diagrams, each with the same content as a table.
+Nobody draws or edits them: when one is wrong, its source is.
+
+| Diagram | Where | Drawn from |
+|---|---|---|
+| **Who does what**: the actors, what each capability offers them, the external systems it relies on | The start page; a component's own part on its page | The briefs: `## Actors`, the operations' ids in `## Capability` and `## Main scenario`, and the system brief's `## Interactions`. Without a capability brief, the spec's `## Operations` |
+| **Entities**: what a component keeps, and what belongs to what | The component's page, below the spec's `## Entities` | The compiled JPA entities and MongoDB documents |
+
+- An operation that is in a brief but not in the spec yet has a dashed outline. One that only the
+  spec has is left out when there is a brief: most of those serve other components.
+- An entity of another component appears when its id is kept in a field named after it:
+  `orderId` for `Order` or `OrderEntity`, with the same type as that entity's id. An id type of its
+  own, such as `OrderId`, works under any field name. `createdBy` with a plain `Long` stays a plain
+  field: say in the spec's `## Entities` whose id it is.
+- Don't rename a field of an existing application only for the diagram.
