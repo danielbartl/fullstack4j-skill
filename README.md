@@ -136,7 +136,7 @@ components by type, `wicket:id`, label and row instead of by WicketTester paths.
 wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.1 brings.
 
 Install the skill for your UI add-on next to it: `claude plugin install wicket-oat@fullstack4j`
-([Wicket Oat](https://github.com/danielbartl/wicket-oat) 0.8.0) or
+([Wicket Oat](https://github.com/danielbartl/wicket-oat) 0.9.0) or
 `claude plugin install shadwick@fullstack4j` ([Shadwick](https://github.com/danielbartl/shadwick)
 0.4.1). These skills are pinned to a release in the marketplace, and a weekly job opens an issue
 when a newer one is out.
