@@ -231,7 +231,7 @@ When the user has read a brief and agrees with it, remove its first line. Then:
 
 - `/fullstack4j new <component>` for the first capability. It asks what is still open, and nothing
   else.
-- Bring in the stack first if it isn't there yet ([migration.md](migration.md), Step 1).
+- `/fullstack4j prepare` first if the stack isn't there yet ([migration.md](migration.md), Step 1).
 
 Once a component's spec exists, the spec is the source of truth, and its brief is not updated any
 more. Delete `evidence.md` when the last capability has moved: its paths point at code that is gone.

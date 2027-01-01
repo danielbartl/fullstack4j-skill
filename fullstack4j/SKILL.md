@@ -121,108 +121,16 @@ Read the mode and the BC or feature from the invocation (`/fullstack4j apply ord
 mode is missing, infer it: no spec yet means `new`; a spec whose tests are missing or red means
 `apply`; otherwise ask.
 
-### `brief`: the interview
+`new`, `apply` and `doc` stand below. Each other mode has a file of its own: read it first and follow
+its steps.
 
-The input is an idea, notes, a document, or an addition to something built. The output is a brief in
-`docs/briefs/`: the system brief without a component's name, a capability brief with one. Read
-[references/briefs.md](references/briefs.md) first; the templates and the checks are there:
-
-1. **Read what the user gave you and what exists**: the specs, the root's system doc, the briefs.
-   Say what you understood and what is there already, and have it corrected. One actor with one goal
-   needs no system brief: go straight to the capability.
-2. **Ask one question at a time**, each with options and the answer you would pick. Never fill a gap
-   yourself: "a few", "fast" and "the usual" are gaps.
-3. **For a system, propose the carving** into capabilities with the closest alternative, and get it
-   confirmed. For a capability, go through each operation: what it shows or changes, what can go
-   wrong, and what must hold even then.
-4. **Park what nobody can answer** under `## Open issues`, with what you would suggest.
-5. **Check it, show it and save it.** If the file exists and isn't the one you were asked to work
-   on, ask before you overwrite it. Suggest the next step: `/fullstack4j sketch` for the app map or
-   a component, or the brief of the next capability.
-
-### `recover`: the briefs of an existing application
-
-The input is an application without briefs. The output is `docs/briefs/`: the system brief, one brief
-per capability, and `evidence.md`, which says where each statement comes from. It changes no code. Read
-[references/recovery.md](references/recovery.md) first; the steps are its own:
-
-1. **Read the application once**: its ways in, actors, words, data, rules and tests.
-2. **Group the entry points by goal**: what somebody wants to get done, not one per request.
-3. **Propose the carving** of the goals into capabilities, with the closest alternative, and get it
-   confirmed.
-4. **Compare what each place says about each input**: template, checks when creating and when changing,
-   schema, other ways in. Where they agree is a rule; where they don't is an open issue.
-5. **Try the doubtful ones** on the running application, started locally on a throwaway database.
-6. **Write the briefs** in the format of [references/briefs.md](references/briefs.md), marked as
-   recovered.
-7. **Report the open issues** and offer to go through them. Mission, success measures and scope come
-   from the user, never from the code. Suggest `/fullstack4j prepare` if the stack isn't in yet, or
-   else `/fullstack4j new <component>` for the first capability.
-
-### `prepare`: the stack next to the old code
-
-The input is an existing Spring MVC application on Spring Boot. The output is the same application on
-the current fullstack4j stack: its old pages do what they did, Wicket answers next to them, and the
-checks run. No capability moves. Read [references/migration.md](references/migration.md), Step 1,
-first; its steps are the work, this is the frame:
-
-1. **See where it stands**: the build file, the JDK, Spring Boot, the database and who creates its
-   schema, the security configuration, the home page, the tests. Stop and say so when something comes
-   first that is a project of its own: no Spring Boot, `javax.*`, WebFlux. If the fullstack4j BOM is
-   already there, this is an update: compare its version with the current one, and read the notes on
-   moving between them before you raise it.
-2. **Look up the current versions** ([references/setup.md](references/setup.md), The current
-   versions). Never take them from memory, nor from the examples in this skill.
-3. **Show the plan and get it confirmed**: each version, from and to, and what people will notice (a
-   new JDK on the servers, a new address for the old home page). Ask what only the user can decide:
-   Shadwick or Wicket Oat, unless a brief says so, and whether the servers can run the JDK. The
-   database stays the one the application has.
-4. **Run the old tests** and note the result. On a branch, go through the steps of Step 1 one at a
-   time, with the tests after each and a commit for each. When one turns red, fix it before the next,
-   and never by changing what an old test expects.
-5. **Check it as a user**: `./mvnw verify` is green, the old tests have the result they had, and every
-   old page opens in the running application, signed in as each role.
-6. **Report** the versions now in use, what changed for users and servers, and what is left on
-   `NOT_MOVED_YET`. Name the skill of the chosen UI library to install, and suggest
-   `/fullstack4j recover` if there are no briefs, or `/fullstack4j new <component>`.
-
-### `sketch`: the screens before the logic
-
-The input is a capability brief or a BC name with its brief in `docs/briefs/`, or the system brief
-for the app map. The output is real boundary code that people click through; the shapes are in
-[references/layout.md](references/layout.md), A sketch.
-
-1. **Read the briefs** in `docs/briefs/` and what exists: the root package, the shared layout,
-   other BCs' pages.
-2. **With the system brief, sketch the app map first**: the shared layout with its navigation,
-   and one main page per capability, each saying what it will show. Such a capability's
-   `package-info.java` has a `> Planned: …` line carrying the brief's one-liner, so the system
-   document doesn't take its page for a sketch. A page only some actors may open refuses the others
-   (`layout.md`, The shared layout and Signing in). Get the map confirmed.
-3. **Propose the screens** from the brief's main scenario, one per step that needs one, the
-   epicenter first: the screen the capability exists for. Name each screen's states: full, empty
-   (the blank slate a new user sees first), and the errors its inputs can have. Get them
-   confirmed before writing code.
-4. **Write the sketch** in the BC: a `package-info.java` with the title, a `> Sketch: …` line
-   carrying the brief's one-liner (in place of the app map's `> Planned: …`), and
-   `@ApplicationModule`; pages and markup in `boundary`, the bean that mounts them, the records the
-   pages show in `entity`, and a facade with the methods the real one will have, keeping its
-   records in memory. Logic other BCs will call goes in `control`, in memory too. No persistence,
-   no Flyway. Put the authorization (`@PreAuthorize`) where it will stay.
-5. **Write the sample data**: the BC's part of `SampleData` (test code) creates records through
-   the facade, and `src/test/resources/faker/<component>.yml` holds the brief's own words for
-   Datafaker ([references/testing.md](references/testing.md), Sample data). Name a persona per
-   actor.
-6. **Run `./mvnw verify`**: the rules hold from the first sketch. Then ask the user to click
-   through it with `./mvnw spring-boot:test-run` (the sketch skin, the toolbar to switch persona),
-   and, with the screenshot add-on, run `/fullstack4j doc` to show the screenshots.
-7. **Feed changes back**: what the user changes about behaviour goes into the brief; what they
-   change about the screens, into the sketch. Report the screens, the facade's methods and the
-   brief's open issues, and suggest `/fullstack4j new <component>`.
-
-A sketch has no spec yet, so no requirement tests: `SpecTraceabilityTests` ignores a BC without
-requirements. Page tests may come with it
-([references/testing.md](references/testing.md) shows how they start empty without a repository).
+| Mode | From | To | Steps |
+|---|---|---|---|
+| `brief` | an idea, notes or a document, and the people who know | the system brief, or with a component's name its capability brief, in `docs/briefs/`. Nothing in it is guessed | [references/briefs.md](references/briefs.md) |
+| `sketch` | a capability brief, or the system brief for the app map | real pages over a facade in memory, with sample data, for people to click through | [references/sketch.md](references/sketch.md) |
+| `review` | a spec or a brief; without one, every spec that isn't built yet | findings from a fresh agent; nothing is changed | [references/review.md](references/review.md) |
+| `recover` | an application without briefs | its briefs, the evidence for them and the open questions, in `docs/briefs/`; no code is changed | [references/recovery.md](references/recovery.md) |
+| `prepare` | a Spring MVC application on Spring Boot | the same application on the current stack; no capability moves | [references/migration.md](references/migration.md), Step 1 |
 
 ### `new`: declare a business component or extend one
 
@@ -273,19 +181,6 @@ capability brief.
    `/fullstack4j review <component>` when the spec has more than a handful of requirements or other BCs
    depend on it, else
    `/fullstack4j apply <component>`.
-
-### `review`: a second look before the code
-
-The input is a BC, or a brief; without one, every spec that isn't built yet. The output is a list of
-findings. It changes nothing. Read [references/review.md](references/review.md) first:
-
-1. **Give it to a fresh agent** that may only read and hasn't seen this conversation, with the task
-   and the files from `review.md`. Without subagents, do it yourself from the files alone, and say
-   so.
-2. **Check each finding** against the files. Keep those that say what would go wrong, and mark the
-   rest as worth a look.
-3. **Report** them with a suggested answer each, and let the user decide. What they decide goes into
-   the brief, or through `/fullstack4j new <component>` into the spec.
 
 ### `apply`: make the code match the spec
 
@@ -418,24 +313,18 @@ there. Details, naming and code shapes are in [references/layout.md](references/
 
 ## Reference files
 
-Read them when the step calls for them, not all up front.
+Read them when the step calls for them, not all up front. The files of the modes `brief`, `sketch`,
+`review` and `recover` stand under [Modes](#modes).
 
-- [references/briefs.md](references/briefs.md): the interview, and the two briefs with their checks.
-  Read before `brief`, and before `recover` writes them.
 - [references/spec.md](references/spec.md): the spec format, EARS patterns, ids, the root package's
   system doc, and how briefs map onto them. Read before writing or changing any spec.
-- [references/review.md](references/review.md): who reviews a spec or a brief, what they look for,
-  and what counts as a finding. Read before `review`.
 - [references/java.md](references/java.md): how the Java code reads. Read before writing any.
 - [references/layout.md](references/layout.md): BC anatomy, naming, and the code shape of facades,
   control, documents, JPA entities, repositories, pages, mounts, events, listeners and calls between
   BCs; the shared layout. Read before adding classes to a BC or wiring BCs together.
-- [references/recovery.md](references/recovery.md): writing the briefs of an existing application
-  from its code: goals, capabilities, the rules nobody wrote down, and the evidence. Read before
-  `recover`.
-- [references/migration.md](references/migration.md): moving an existing Spring MVC application
-  over: the stack first, then one capability at a time, and what goes wrong on the way. Read before
-  `prepare`, and before touching such an application.
+- [references/migration.md](references/migration.md): moving an existing Spring MVC application over:
+  the stack first, then one capability at a time, and what goes wrong on the way. Read before you
+  touch such an application, in any mode.
 - [references/testing.md](references/testing.md): test recipes (requirement tests, events,
   asynchronous listeners, calls to another BC, pages) and what common failures mean, each
   fullstack4j rule included. Read before writing tests or when `verify` fails.

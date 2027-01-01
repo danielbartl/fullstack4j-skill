@@ -292,7 +292,7 @@ is a draft: get it confirmed before you write a spec from it.
 
 ## From a sketch to a spec
 
-A sketch (`layout.md`, A sketch) already answers most of what `new` asks:
+A sketch ([sketch.md](sketch.md)) already answers most of what `new` asks:
 
 | Sketch | The spec |
 |---|---|

@@ -206,7 +206,7 @@ fullstack4j/            the skill, and the plugin
 ├── .claude-plugin/
 │   └── plugin.json     plugin metadata, with wicket-testkit as a dependency
 ├── SKILL.md            the rules and the modes, from brief to doc
-├── references/         briefs, spec format, review, layout, Java, testing, setup, recovery, migration
+├── references/         one file per step: briefs, sketch, spec, review, layout, Java, testing, setup, …
 ├── assets/             ArchitectureTests, SpecTraceabilityTests, ScreenTourTests
 └── licenses/           what was adapted from others, and their licenses
 example/                the shop from the screenshots, built with the skill's rules

@@ -176,7 +176,7 @@ Then **one persistence add-on** and **one UI add-on**, each a few dependencies w
 | Shadwick | `dev.jbaby:shadwick` | |
 | Screenshots | | `com.microsoft.playwright:playwright` |
 
-A project of sketches (`layout.md`, A sketch) has a UI add-on and no persistence add-on yet; with
+A project of sketches (`sketch.md`) has a UI add-on and no persistence add-on yet; with
 Spring Security for its personas, add `org.springframework.boot:spring-boot-starter-security`, and
 `org.springframework.boot:spring-boot-starter-security-test` in test scope for `@WithMockUser`.
 
