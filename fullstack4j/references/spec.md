@@ -354,6 +354,8 @@ Nobody draws or edits them: when one is wrong, its source is.
 | **Who does what**: the actors, what each capability offers them, the external systems it relies on | The start page; a component's own part on its page | The briefs: `## Actors`, the operations' ids in `## Capability` and `## Main scenario`, and the system brief's `## Interactions`. Without a capability brief, the spec's `## Operations` |
 | **Entities**: what a component keeps, and what belongs to what | The component's page, below the spec's `## Entities` | The compiled JPA entities and MongoDB documents |
 
+- A use case has the names of those who do it when its step in the brief begins with them and they
+  are not all of the capability's actors: ``3. `list-loans` — the librarian asks what is out``.
 - An operation that is in a brief but not in the spec yet has a dashed outline. One that only the
   spec has is left out when there is a brief: most of those serve other components.
 - An entity of another component appears when its id is kept in a field named after it:
