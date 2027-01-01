@@ -105,7 +105,7 @@ Spring Boot's parent pom manages the plugin's version.
 
 ## The current versions
 
-This skill was written with the starters 0.8.1. Before you add them to a project, look up what is
+This skill was written with the starters 0.8.2. Before you add them to a project, look up what is
 current, in this order, because each answer decides the next:
 
 ```bash
@@ -113,7 +113,7 @@ M=https://repo1.maven.org/maven2
 # 1. the starters and the BOM, always the same version
 curl -s $M/dev/jbaby/fullstack4j-dependencies/maven-metadata.xml | grep '<release>'
 # 2. what they were built for and pin (with the version from 1)
-curl -s $M/dev/jbaby/fullstack4j-spring-boot-starter-parent/0.8.1/fullstack4j-spring-boot-starter-parent-0.8.1.pom \
+curl -s $M/dev/jbaby/fullstack4j-spring-boot-starter-parent/0.8.2/fullstack4j-spring-boot-starter-parent-0.8.2.pom \
   | grep -E '<(spring-boot|spring-modulith|wicket|wicket-oat|shadwick)\.version>'
 # 3. the newest patch of that Spring Boot line, here 4.2, for the application's parent
 curl -s $M/org/springframework/boot/spring-boot-starter-parent/maven-metadata.xml \
@@ -142,7 +142,7 @@ The parent is `spring-boot-starter-parent` 4.2.x; the starters 0.8.x are built f
         <dependency>
             <groupId>dev.jbaby</groupId>
             <artifactId>fullstack4j-dependencies</artifactId>
-            <version>0.8.1</version>
+            <version>0.8.2</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>

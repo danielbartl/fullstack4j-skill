@@ -134,7 +134,7 @@ Claude picks the skill up by itself. If another command is already called `fulls
 The skill is complete for the process, the structure and the Java code. The plugin also brings
 [wicket-testkit](https://github.com/danielbartl/wicket-testkit) for the page tests, which find
 components by type, `wicket:id`, label and row instead of by WicketTester paths. It is the skill of
-wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.1 brings.
+wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.2 brings.
 
 Install the skill for your UI add-on next to it: `claude plugin install wicket-oat@fullstack4j`
 ([Wicket Oat](https://github.com/danielbartl/wicket-oat) 0.9.0) or
