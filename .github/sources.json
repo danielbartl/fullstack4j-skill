@@ -1,0 +1,29 @@
+{
+  "about": "Projects this skill adapted parts of. 'sha' is the last commit somebody read for changes worth taking over; the weekly job reports newer ones that touch 'paths'. See README.md, Credits.",
+  "sources": [
+    {
+      "name": "airails",
+      "repo": "AdamBien/airails",
+      "ref": "main",
+      "sha": "3371883fb43f3b528c480623c2474afa864373b6",
+      "paths": [
+        "bce/system-brief",
+        "bce/capability-brief",
+        "bce/bce",
+        "bce/sbce",
+        "java/java-conventions"
+      ]
+    },
+    {
+      "name": "AI Unified Process",
+      "repo": "AI-Unified-Process/marketplace",
+      "ref": "main",
+      "sha": "78fbea3a8f22ece3ff1188e734443a1c7f4d06c0",
+      "paths": [
+        "aiup-core/skills/reverse-engineer",
+        "aiup-core/skills/spec-review",
+        "aiup-core/skills/use-case-spec"
+      ]
+    }
+  ]
+}

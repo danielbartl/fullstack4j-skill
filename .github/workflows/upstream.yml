@@ -1,0 +1,27 @@
+name: upstream
+
+# Two things move outside this repository. This job reports them, and a person decides:
+# - the skills the marketplace pins to a release tag (v…): a newer release is out
+# - the projects this skill adapted parts of (.github/sources.json): commits since the last
+#   one somebody read that touch the parts we use
+# It opens one issue per skill or project and leaves it alone while that issue is open.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare with the releases and sources
+        run: .github/scripts/upstream.sh
