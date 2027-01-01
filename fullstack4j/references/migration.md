@@ -35,10 +35,33 @@ red, the move must be the only possible reason.
 
 ## Step 1: the stack next to the old code
 
-`/fullstack4j prepare` does this step. The versions come from `setup.md`, The current versions; 25 and
-4.2 below are what the starters 0.8 need, and a later one may ask for more.
+`/fullstack4j prepare` does this step. Afterwards it is the same application on the current stack: its old
+pages do what they did, Wicket answers next to them, and the checks run. No capability moves.
 
-Nothing of the old application changes but its pom, its home page's address and one migration.
+1. **See where it stands**: the build file, the JDK, Spring Boot, the database and who creates its
+   schema, the security configuration, the home page, the tests. Stop and say so when something comes
+   first that is a project of its own: no Spring Boot, `javax.*`, WebFlux. If the fullstack4j BOM is
+   already there, this is an update: compare its version with the current one, and read the notes on
+   moving between them before you raise it.
+2. **Look up the current versions** ([setup.md](setup.md), The current versions). Never take them
+   from memory, nor from the examples in this skill.
+3. **Show the plan and get it confirmed**: each version, from and to, and what people will notice (a
+   new JDK on the servers, a new address for the old home page). Ask what only the user can decide:
+   Shadwick or Wicket Oat, unless a brief says so, and whether the servers can run the JDK. The
+   database stays the one the application has.
+4. **Go through [the changes](#the-changes)** on a branch, one at a time, with the tests after each
+   and a commit for each. When one turns red, fix it before the next,
+   and never by changing what an old test expects.
+5. **Check it as a user**: `./mvnw verify` is green, the old tests have the result they had, and every
+   old page opens in the running application, signed in as each role.
+6. **Report** the versions now in use, what changed for users and servers, and what is left on
+   `NOT_MOVED_YET`. Name the skill of the chosen UI library to install, and suggest
+   `/fullstack4j recover` if there are no briefs, or `/fullstack4j new <component>`.
+
+### The changes
+
+Nothing of the old application changes but its pom, its home page's address and one migration. 25 and
+4.2 are what the starters 0.8 need; a later one may ask for more.
 
 1. **Run the old tests** and note the result, so you know what was red before.
 2. **Move to Java 25** by itself: the JDK of the build, of the servers and of their images, and

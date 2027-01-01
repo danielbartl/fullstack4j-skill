@@ -11,6 +11,8 @@ was decided against. `/fullstack4j brief` asks for it once, while the people who
 | `/fullstack4j brief <component> <addition>` | `docs/briefs/<component>-<addition>-brief.md` | something a built component should learn to do |
 | `/fullstack4j brief <file>` | the brief, completed | notes, an email or a requirements document, or a brief with gaps |
 
+One actor with one goal needs no system brief: go straight to the capability.
+
 For an application that exists already, `recover` writes the same briefs from its code
 ([recovery.md](recovery.md)).
 
@@ -223,7 +225,8 @@ Capability brief:
 - Every step that shows something says what, in which order, how much, and what when empty.
 - No extension ends in a way that breaks a guarantee.
 
-Then show the brief and ask the user to read it: this is the cheapest moment to change their mind.
+Save it in `docs/briefs/`; if the file exists and isn't the one you were asked to work on, ask before
+you overwrite it. Then show the brief and ask the user to read it: this is the cheapest moment to change their mind.
 Suggest the next step: after the system brief, `/fullstack4j sketch` for the app map, or
 `/fullstack4j brief <component>` for the first capability; after a capability brief, `/fullstack4j
 sketch <component>`, or `/fullstack4j new <component>` without a sketch.
