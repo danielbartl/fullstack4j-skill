@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.acme</groupId>
@@ -28,7 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
-		<fullstack4j.version>0.8.1</fullstack4j.version>
+		<fullstack4j.version>0.8.2</fullstack4j.version>
 	</properties>
 
 	<!-- Pins the starters, Spring Modulith, Wicket and the add-ons: nothing below names a version -->
