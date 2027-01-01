@@ -224,6 +224,11 @@ an exclusion to `## Out of scope`, a choice between alternatives to `## Decision
 `evidence.md` gets `decided: <name>, <date>`, and `changes today's behaviour` if it does: that
 requirement's test has to be red against the old code ([migration.md](migration.md), Step 3b).
 
+- **"Take all suggestions" answers only the issues that have one.** The others stay open: name them.
+- **An answer that adds something the old application can't do** ("yes, a visit can be cancelled")
+  raises questions the code never had to answer: until when, and what remains? They become open issues
+  in turn.
+
 When the user has read a brief and agrees with it, remove its first line. Then:
 
 - `/fullstack4j new <component>` for the first capability. It asks what is still open, and nothing
