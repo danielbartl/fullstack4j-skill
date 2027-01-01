@@ -60,7 +60,8 @@ JavaScript build.
   fails. A sketched component keeps its pages and sample data; only the facade's body changes.
 - **`/fullstack4j doc`** writes the system document: a static site for stakeholders, developers and
   architects, built from the briefs, the specs, the test results and the screenshots, with what is
-  planned, sketched, specified or built, and the gaps.
+  planned, sketched, specified or built, and the gaps. From the starters 0.8.2 on it also draws who
+  does what, and what each component keeps.
 - **`/fullstack4j recover`** writes the briefs of an application that has none, from its code: the
   goals behind its pages and endpoints, the capabilities they form, and the rules nobody wrote down.
   It compares what the form, the checks and the schema say about each input, tries the doubtful ones

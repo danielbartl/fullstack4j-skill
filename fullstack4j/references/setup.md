@@ -318,8 +318,8 @@ packages `sample`, `sketch` and `docs`):
 The `Faker` bean also reads every `src/test/resources/faker/*.yml`.
 
 **The system document**: `./mvnw verify -Dfullstack4j.docs` writes `target/fullstack4j-docs/`, a
-static site from the briefs in `docs/briefs/`, the specs, the test results and the screenshots
-(`spec.md`, What the system document reads). Open `index.html` in a browser; it makes no
+static site from the briefs in `docs/briefs/`, the specs, the test results, the entity classes
+(starters 0.8.2 and later) and the screenshots (`spec.md`, What the system document reads). Open `index.html` in a browser; it makes no
 requests of its own, so it can be zipped and sent, or published by CI.
 
 **Screenshots** are an add-on: add `com.microsoft.playwright:playwright` in test scope (the BOM

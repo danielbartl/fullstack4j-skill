@@ -249,7 +249,9 @@ green `./mvnw verify` for the whole project.
    not proved, the briefs' open issues. Give the user the path to `index.html`.
 
 The document reads what the project already holds, so a gap is fixed at its source: a brief, a
-spec, a test or a page, never in the document.
+spec, a test or a page, never in the document. The same holds for its diagrams, which the starters
+draw from 0.8.2 on: who does what comes from the briefs and the specs, what each component keeps
+from its entity classes ([references/spec.md](references/spec.md), The diagrams).
 
 Outside the modes, for a quick fix or a refactoring, the same rules apply. If a change alters
 behaviour, the spec and its test change with it in the same commit.
