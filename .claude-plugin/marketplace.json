@@ -44,8 +44,8 @@
         "source": "git-subdir",
         "url": "https://github.com/danielbartl/shadwick.git",
         "path": "shadwick",
-        "ref": "v0.4.0",
-        "sha": "d14079866e2c7854878bc5bc16a086613bddf30e"
+        "ref": "v0.4.1",
+        "sha": "026b73f0509a5ef431c10f6988c2fdedd1889322"
       },
       "description": "Shadwick, shadcn/ui's look for Apache Wicket: components with matching Java and HTML, forms, Ajax updates, tables, overlays, skins and localization.",
       "author": {

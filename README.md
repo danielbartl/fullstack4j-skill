@@ -138,7 +138,7 @@ wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.1 brings.
 Install the skill for your UI add-on next to it: `claude plugin install wicket-oat@fullstack4j`
 ([Wicket Oat](https://github.com/danielbartl/wicket-oat) 0.8.0) or
 `claude plugin install shadwick@fullstack4j` ([Shadwick](https://github.com/danielbartl/shadwick)
-0.4.0). These skills are pinned to a release in the marketplace, and a weekly job opens an issue
+0.4.1). These skills are pinned to a release in the marketplace, and a weekly job opens an issue
 when a newer one is out.
 
 For Wicket projects that don't follow fullstack4j, install the wicket-testkit skill on its own
