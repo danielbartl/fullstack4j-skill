@@ -58,7 +58,11 @@ JavaScript build.
   goals behind its pages and endpoints, the capabilities they form, and the rules nobody wrote down. It
   compares what the form, the checks and the schema say about each input, tries the doubtful ones on the
   running application, and lists what it can't know as open issues for you.
-- **An existing Spring MVC application** moves over one capability at a time with the same two
+- **`/fullstack4j prepare`** brings the stack into an application that has another one: it looks up
+  the current fullstack4j release and the Spring Boot and Java it needs, shows you the plan, and adds
+  the starters, the database and UI add-ons, Flyway and the checks in small steps, with the old tests
+  after each. The old pages keep working, and Wicket answers next to them.
+- **An existing Spring MVC application** then moves over one capability at a time with the same two
   commands, `new` and `apply`, while its old pages keep running next to the new ones. The skill
   first reads the rules from the old code, asks about the doubtful ones, and runs the new tests
   against the old code before it moves anything.
@@ -168,7 +172,7 @@ point them at the `fullstack4j/` folder, or copy it to wherever your agent looks
 fullstack4j/            the skill, and the plugin
 ├── .claude-plugin/
 │   └── plugin.json     plugin metadata, bce, java-conventions and wicket-testkit as dependencies
-├── SKILL.md            rules and the recover/sketch/new/apply/doc workflow
+├── SKILL.md            rules and the recover/prepare/sketch/new/apply/doc workflow
 ├── references/         spec format, component layout, testing, project setup, recovery, migration
 └── assets/             ArchitectureTests, SpecTraceabilityTests, ScreenTourTests
 example/                the shop from the screenshots, built with the skill's rules

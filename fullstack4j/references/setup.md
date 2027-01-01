@@ -4,6 +4,7 @@
 
 - [Generate the project](#generate-the-project)
 - [The JDK](#the-jdk)
+- [The current versions](#the-current-versions)
 - [The pom](#the-pom)
 - [The first database](#the-first-database)
 - [The databases in tests and while developing](#the-databases-in-tests-and-while-developing)
@@ -102,6 +103,29 @@ compiler:
 
 Spring Boot's parent pom manages the plugin's version.
 
+## The current versions
+
+This skill was written with the starters 0.8.1. Before you add them to a project, look up what is
+current, in this order, because each answer decides the next:
+
+```bash
+M=https://repo1.maven.org/maven2
+# 1. the starters and the BOM, always the same version
+curl -s $M/dev/jbaby/fullstack4j-dependencies/maven-metadata.xml | grep '<release>'
+# 2. what they were built for and pin (with the version from 1)
+curl -s $M/dev/jbaby/fullstack4j-spring-boot-starter-parent/0.8.1/fullstack4j-spring-boot-starter-parent-0.8.1.pom \
+  | grep -E '<(spring-boot|spring-modulith|wicket|wicket-oat|shadwick)\.version>'
+# 3. the newest patch of that Spring Boot line, here 4.2, for the application's parent
+curl -s $M/org/springframework/boot/spring-boot-starter-parent/maven-metadata.xml \
+  | grep -E '<version>4\.2\.[0-9]+<' | tail -1
+```
+
+Stay on the Spring Boot line the starters were built for, even if a newer one is out. When the
+starters are newer than 0.8, read the "Moving from" part of
+[their README](https://github.com/danielbartl/fullstack4j-spring-boot-starter) first: where it
+differs from this skill, the README is right. Without access to Maven Central, ask the user for the
+versions instead of guessing.
+
 ## The pom
 
 The parent is `spring-boot-starter-parent` 4.2.x; the starters 0.8.x are built for Spring Boot
@@ -158,6 +182,12 @@ Spring Security for its personas, add `org.springframework.boot:spring-boot-star
 
 The persistence add-on also brings Spring Modulith's event publication registry, and with it
 `@ApplicationModuleListener`: without one, listeners don't compile.
+
+**The same with Gradle**: the Spring Dependency Management plugin imports the BOM with
+`mavenBom "dev.jbaby:fullstack4j-dependencies:<version>"`, and the starters and add-ons go under
+`implementation`, `runtimeOnly` (the JDBC driver) and `testImplementation`, without a version. The
+commands in this skill are Maven's: `./gradlew build` stands for `./mvnw verify` there. The system
+document has only been built with Maven so far.
 
 Keep both starters and the BOM on the same version, and give none of the libraries they manage a
 version of its own: a second version can pull a Wicket or Spring Modulith artifact off the one
