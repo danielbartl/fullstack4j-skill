@@ -182,7 +182,9 @@ Keep every section, in this order; an empty one says `none`.
 
 - **Main scenario**: the numbered path where everything goes well. Step 1 is what starts it:
   something that happens, not a state ("the librarian lends an item", not "an item is available").
-  Each step in which the actor does something names one operation as verb and noun. A step that
+  Each step in which the actor does something names one operation as verb and noun, and then begins
+  with who does it, by the name under `## Actors` ("the librarian", "a librarian or a member", not
+  "the person"): the use case diagram takes it from there. A step that
   shows something says what it contains, its order, how much of it, and what it says when there is
   nothing.
 - **Extensions**: what goes wrong or differs, each keyed to its step, with how it ends. Go through
