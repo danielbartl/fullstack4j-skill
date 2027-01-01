@@ -39,29 +39,36 @@ JavaScript build.
 
 ## What the skill does
 
+- **`/fullstack4j brief`** interviews the people who know the business: first about the whole
+  system, why it exists, who uses it and which capabilities it has; then, with a component's name,
+  about one capability. It asks one question at a time with a suggested answer, guesses nothing, and
+  lists what nobody could answer. The briefs stand in `docs/briefs/`.
 - **`/fullstack4j sketch <component>`** turns a capability brief into clickable screens before any
-  logic exists: the real pages in Shadwick's hand-drawn skin, over a facade that keeps its
-  records in memory, with sample data from Datafaker and a toolbar to switch persona. Given the
-  system brief, it sketches the app map first.
+  logic exists: the real pages in Shadwick's hand-drawn skin, over a facade that keeps its records
+  in memory, with sample data from Datafaker and a toolbar to switch persona. Given the system
+  brief, it sketches the app map first.
 - **`/fullstack4j new <feature>`** asks you about the feature until the rules are clear, proposes
   which business components it belongs to, and writes the spec into the component's
   `package-info.java`: its operations, numbered requirements in EARS, events, entities and what's
-  out of scope. No code yet. Given a capability brief, it asks only the brief's open issues; given
-  a sketch, it turns its facade methods, records and screen states into the spec.
-- **`/fullstack4j apply <component>`** writes a test for every requirement id, then the code, and runs
-  `./mvnw verify` until it is green. After three rounds it stops and shows you what still fails.
-  A sketched component keeps its pages and sample data; only the facade's body changes.
-- **`/fullstack4j doc`** writes the system document: a static site for stakeholders, developers
-  and architects, built from the briefs, the specs, the test results and the screenshots, with
-  what is planned, sketched, specified or built, and the gaps.
+  out of scope. No code yet. Given a capability brief, it asks only the brief's open issues; given a
+  sketch, it turns its facade methods, records and screen states into the spec.
+- **`/fullstack4j review <component>`** has a fresh agent read the spec before it turns into code.
+  It looks for contradictions, missing failures, rules no test could check and words that mean two
+  things, and says what would go wrong. It changes nothing; you decide.
+- **`/fullstack4j apply <component>`** writes a test for every requirement id, then the code, and
+  runs `./mvnw verify` until it is green. After three rounds it stops and shows you what still
+  fails. A sketched component keeps its pages and sample data; only the facade's body changes.
+- **`/fullstack4j doc`** writes the system document: a static site for stakeholders, developers and
+  architects, built from the briefs, the specs, the test results and the screenshots, with what is
+  planned, sketched, specified or built, and the gaps.
 - **`/fullstack4j recover`** writes the briefs of an application that has none, from its code: the
-  goals behind its pages and endpoints, the capabilities they form, and the rules nobody wrote down. It
-  compares what the form, the checks and the schema say about each input, tries the doubtful ones on the
-  running application, and lists what it can't know as open issues for you.
+  goals behind its pages and endpoints, the capabilities they form, and the rules nobody wrote down.
+  It compares what the form, the checks and the schema say about each input, tries the doubtful ones
+  on the running application, and lists what it can't know as open issues for you.
 - **`/fullstack4j prepare`** brings the stack into an application that has another one: it looks up
-  the current fullstack4j release and the Spring Boot and Java it needs, shows you the plan, and adds
-  the starters, the database and UI add-ons, Flyway and the checks in small steps, with the old tests
-  after each. The old pages keep working, and Wicket answers next to them.
+  the current fullstack4j release and the Spring Boot and Java it needs, shows you the plan, and
+  adds the starters, the database and UI add-ons, Flyway and the checks in small steps, with the old
+  tests after each. The old pages keep working, and Wicket answers next to them.
 - **An existing Spring MVC application** then moves over one capability at a time with the same two
   commands, `new` and `apply`, while its old pages keep running next to the new ones. The skill
   first reads the rules from the old code, asks about the doubtful ones, and runs the new tests
@@ -123,25 +130,16 @@ Inside a session, `/plugin marketplace add danielbartl/fullstack4j-skill` and
 Claude picks the skill up by itself. If another command is already called `fullstack4j`, use
 `/fullstack4j:fullstack4j`.
 
-The plugin brings the skills it builds on:
-
-- [`bce`](https://github.com/AdamBien/airails/tree/main/bce/bce) and
-  [`java-conventions`](https://github.com/AdamBien/airails/tree/main/java/java-conventions) by
-  Adam Bien, from [airails](https://airails.dev): the pattern fullstack4j specializes, and the code
-  style it follows with a few stated exceptions for Spring and Wicket.
-- [wicket-testkit](https://github.com/danielbartl/wicket-testkit), for the page tests, which find
-  components by type, `wicket:id`, label and row instead of by WicketTester paths. It is the
-  skill of wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.1 brings.
+The skill is complete for the process, the structure and the Java code. The plugin also brings
+[wicket-testkit](https://github.com/danielbartl/wicket-testkit) for the page tests, which find
+components by type, `wicket:id`, label and row instead of by WicketTester paths. It is the skill of
+wicket-testkit 0.5.0, the version the fullstack4j test starter 0.8.1 brings.
 
 Install the skill for your UI add-on next to it: `claude plugin install wicket-oat@fullstack4j`
 ([Wicket Oat](https://github.com/danielbartl/wicket-oat) 0.8.0) or
 `claude plugin install shadwick@fullstack4j` ([Shadwick](https://github.com/danielbartl/shadwick)
-0.4.0). To run the stakeholder interview before a spec exists, install
-`system-brief@fullstack4j` and `capability-brief@fullstack4j`, and keep their briefs in
-`docs/briefs/`; they are a finished input for `/fullstack4j sketch` and `/fullstack4j new`.
-
-Skills maintained elsewhere are pinned to a commit in the marketplace, so they move only when this
-repository moves them. A weekly job opens an issue when one of them changed upstream.
+0.4.0). These skills are pinned to a release in the marketplace, and a weekly job opens an issue
+when a newer one is out.
 
 For Wicket projects that don't follow fullstack4j, install the wicket-testkit skill on its own
 with `claude plugin install wicket-testkit@fullstack4j`, and add
@@ -174,6 +172,16 @@ Claude Code doesn't update a plugin from this marketplace by itself unless you s
 Then run `/reload-plugins`, or start a new session. An update to the skill changes nothing in your
 project: the starters move when you raise their version in the pom, or ask for `/fullstack4j prepare`.
 
+**If you installed the skill before January 2027**, four others came with it or stood next to it: `bce`,
+`java-conventions`, `system-brief` and `capability-brief` by Adam Bien. What a fullstack4j project needs
+from them is part of the skill now, and `/fullstack4j brief` replaces `/system-brief` and
+`/capability-brief`. Briefs you have keep working. After the update Claude Code
+reports the four as failed to load; that does no harm, and removing them ends it:
+
+```bash
+for old in bce java-conventions system-brief capability-brief; do claude plugin uninstall $old@fullstack4j; done
+```
+
 Without the plugin, copy the skill folder instead:
 
 ```bash
@@ -186,23 +194,24 @@ cp -r fullstack4j <your-project>/.claude/skills/fullstack4j
 
 To update such a copy, pull this repository and copy the folder again.
 
-Add the skills it builds on (above) the same way. Other agents:
+Add the skills it works with (above) the same way. Other agents:
 point them at the `fullstack4j/` folder, or copy it to wherever your agent looks for skills.
 
 ## What's in here
 
 ```
 .claude-plugin/
-└── marketplace.json    the marketplace: the fullstack4j plugin, and the skills it builds on, pinned
+└── marketplace.json    the marketplace: the fullstack4j plugin, and the skills it works with, pinned
 fullstack4j/            the skill, and the plugin
 ├── .claude-plugin/
-│   └── plugin.json     plugin metadata, bce, java-conventions and wicket-testkit as dependencies
-├── SKILL.md            rules and the recover/prepare/sketch/new/apply/doc workflow
-├── references/         spec format, component layout, testing, project setup, recovery, migration
-└── assets/             ArchitectureTests, SpecTraceabilityTests, ScreenTourTests
+│   └── plugin.json     plugin metadata, with wicket-testkit as a dependency
+├── SKILL.md            the rules and the modes, from brief to doc
+├── references/         briefs, spec format, review, layout, Java, testing, setup, recovery, migration
+├── assets/             ArchitectureTests, SpecTraceabilityTests, ScreenTourTests
+└── licenses/           what was adapted from others, and their licenses
 example/                the shop from the screenshots, built with the skill's rules
 docs/screenshots/
-.github/workflows/      the example's build, and the weekly check of the pinned skills
+.github/                the example's build, and a weekly look at pinned skills and sources
 ```
 
 CI builds the example and checks that the files in `fullstack4j/assets/` are identical to the
@@ -252,17 +261,22 @@ cd example
 
 ## Credits
 
-The idea of keeping each component's spec in its own `package-info.java`, with numbered EARS
-requirements that each have a test, comes from [SBCE](https://sbce.space) by Adam Bien, and the
-boundary-control-entity layout from his [`bce`](https://airails.dev) skill, which fullstack4j
-specializes for Spring Boot, Wicket and Spring Modulith. The requirement patterns are [EARS](https://alistairmavin.com/ears/) by
-Alistair Mavin.
+- **Adam Bien**, [airails](https://airails.dev) (MIT): keeping each component's spec in its own
+  `package-info.java` with numbered requirements that each have a test ([SBCE](https://sbce.space)),
+  the boundary-control-entity layout, the two briefs and much of the Java style are adapted from his
+  skills.
+- **Simon Martinelli**, [AI Unified Process
+  Marketplace](https://github.com/AI-Unified-Process/marketplace) (Apache-2.0): how `recover` reads
+  an application, what `review` looks for, and the guarantees in a capability brief derive from his
+  skills.
+- **Alistair Mavin**: the requirement patterns are [EARS](https://alistairmavin.com/ears/).
 
-The way `recover` reads an application (goals instead of endpoints, everything a draft until someone
-approves it) derives from the `reverse-engineer` skill of the
-[AI Unified Process Marketplace](https://github.com/AI-Unified-Process/marketplace) by Simon
-Martinelli (Apache-2.0); its output is Adam Bien's briefs.
+What was adapted, and the license texts, are in
+[`fullstack4j/licenses`](fullstack4j/licenses/README.md). We keep our own version, rewritten for
+this stack. A weekly job opens an issue when one of the parts we adapted changes at its source
+(`.github/sources.json`). Somebody then reads the changes, and takes over what helps a fullstack4j
+project.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Adapted parts: see [`fullstack4j/licenses`](fullstack4j/licenses/README.md).

@@ -1,6 +1,6 @@
 {
   "name": "fullstack4j",
-  "description": "The fullstack4j skill, Adam Bien's BCE, brief and Java conventions skills it composes, the Wicket Oat and Shadwick skills it builds pages with, and the wicket-testkit skill for page tests.",
+  "description": "The fullstack4j skill, the Wicket Oat and Shadwick skills it builds pages with, and the wicket-testkit skill for page tests.",
   "owner": {
     "name": "Daniel Bartl",
     "url": "https://github.com/danielbartl"
@@ -9,103 +9,7 @@
     {
       "name": "fullstack4j",
       "source": "./fullstack4j",
-      "description": "Build and change features in a fullstack4j application: declare a business component's spec, then make the code match it until ./mvnw verify is green.",
-      "category": "development"
-    },
-    {
-      "name": "bce",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/AdamBien/airails.git",
-        "path": "bce/bce",
-        "ref": "main",
-        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
-      },
-      "description": "Boundary-control-entity: business components named after capabilities, each with a boundary facade, control and entity, and the rules for how they depend on each other.",
-      "author": {
-        "name": "Adam Bien",
-        "url": "https://adambien.blog"
-      },
-      "homepage": "https://airails.dev",
-      "repository": "https://github.com/AdamBien/airails",
-      "license": "MIT",
-      "keywords": [
-        "architecture",
-        "bce",
-        "business-components"
-      ],
-      "category": "development"
-    },
-    {
-      "name": "java-conventions",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/AdamBien/airails.git",
-        "path": "java/java-conventions",
-        "ref": "main",
-        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
-      },
-      "description": "Java code conventions: modern Java, records, Markdown Javadoc, naming without technical suffixes, and test style.",
-      "author": {
-        "name": "Adam Bien",
-        "url": "https://adambien.blog"
-      },
-      "homepage": "https://airails.dev",
-      "repository": "https://github.com/AdamBien/airails",
-      "license": "MIT",
-      "keywords": [
-        "java",
-        "conventions",
-        "style"
-      ],
-      "category": "development"
-    },
-    {
-      "name": "system-brief",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/AdamBien/airails.git",
-        "path": "bce/system-brief",
-        "ref": "main",
-        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
-      },
-      "description": "Capture a whole system as a system brief: mission, actors, the carving into capabilities, shared language and invariants, before any spec exists.",
-      "author": {
-        "name": "Adam Bien",
-        "url": "https://adambien.blog"
-      },
-      "homepage": "https://airails.dev",
-      "repository": "https://github.com/AdamBien/airails",
-      "license": "MIT",
-      "keywords": [
-        "requirements",
-        "briefs",
-        "capabilities"
-      ],
-      "category": "development"
-    },
-    {
-      "name": "capability-brief",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/AdamBien/airails.git",
-        "path": "bce/capability-brief",
-        "ref": "main",
-        "sha": "f0babdd1052cc32ee3b65413f7ab1b40416d6b4a"
-      },
-      "description": "Capture one capability as a use case or user story complete enough to write its spec without another question.",
-      "author": {
-        "name": "Adam Bien",
-        "url": "https://adambien.blog"
-      },
-      "homepage": "https://airails.dev",
-      "repository": "https://github.com/AdamBien/airails",
-      "license": "MIT",
-      "keywords": [
-        "requirements",
-        "use-cases",
-        "user-stories"
-      ],
+      "description": "Build and change features in a fullstack4j application: interview people for a brief, sketch the screens, declare and review a business component's spec, then make the code match it until ./mvnw verify is green.",
       "category": "development"
     },
     {

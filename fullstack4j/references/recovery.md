@@ -24,8 +24,7 @@ turns them into specs. It changes no code, and writes only in `docs/briefs/`.
 | `<component>-brief.md`, one per capability | its goals as one scenario, its inputs, what can go wrong, and its open issues |
 | `evidence.md` | where each statement comes from |
 
-The briefs have the format of the `system-brief` and `capability-brief` skills (airails), with every
-section and no other, so `sketch`, `new` and `doc` read them like any brief. `doc` leaves
+The briefs have the format of [briefs.md](briefs.md), with every section and no other, so `sketch`, `new` and `doc` read them like any brief. `doc` leaves
 `evidence.md` out.
 
 Each brief starts with this line, and is a draft for as long as it does:
@@ -154,9 +153,7 @@ written.
 
 ## Step 6: write the briefs
 
-Take the templates from the `system-brief` and `capability-brief` (use case) skills: every section, in
-their order. Without the skills installed, ask the user to install them
-(`claude plugin install system-brief@fullstack4j`, and the same for `capability-brief`).
+Take the two templates from [briefs.md](briefs.md): every section, in their order.
 
 | Found | System brief |
 |---|---|
@@ -172,6 +169,7 @@ their order. Without the skills installed, ask the user to install them
 | the goals of the capability | `## Main scenario`: goal after goal, in the order a user meets them. Each step where the actor does something names one operation, verb-noun |
 | the rows of step 4 that agree | `## Inputs` |
 | refusals, empty results, a record that is gone | `## Extensions`, keyed to their step |
+| what a transaction, a constraint in the schema or a test keeps true, also when something fails | `## Guarantees`; what fails halfway and leaves something behind is an open issue |
 | a status and what it allows | `## Lifecycle` |
 | tables and entities | `## Entities`: names only |
 | the rows that disagree, and the answers to the questions after them | `## Open issues` |
