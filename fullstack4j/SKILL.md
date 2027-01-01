@@ -1,7 +1,7 @@
 ---
 name: fullstack4j
-description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a clickable sketch or a spec; when you recover briefs from existing code; when you want sample data, screenshots or a human-readable document of the system; when you set up a new fullstack4j project or move an existing Spring MVC application to fullstack4j; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j recover` to write the briefs of an existing application, `/fullstack4j sketch <component-or-brief>` to build the screens first, `/fullstack4j new <component-or-feature>` to declare a spec, `/fullstack4j apply <component>` to make the code match it, or `/fullstack4j doc` to write the system document.
-argument-hint: "recover|sketch|new|apply|doc <component-or-feature>"
+description: Build and change features in a fullstack4j application (Spring Boot, Apache Wicket, Spring Modulith, with MongoDB or JPA), where every feature is one business component in boundary-control-entity (BCE) shape that carries its own spec in package-info.java. Use it whenever you add or change a feature, page, use case, document or JPA entity, event or call between business components in such a project; when you write or update requirements (EARS statements with ids like R2.3); when you turn a capability brief into a clickable sketch or a spec; when you recover briefs from existing code; when you want sample data, screenshots or a human-readable document of the system; when you set up a new fullstack4j project or move an existing Spring MVC application to fullstack4j; or when ArchitectureTests or SpecTraceabilityTests fail, even if the user never says "fullstack4j". You can recognise such a project by Spring Modulith modules with boundary, control and entity packages, Wicket pages in the boundary, and package-info.java files with a "## Requirements" section. Invoke as `/fullstack4j recover` to write the briefs of an existing application, `/fullstack4j prepare` to bring the current stack into it, `/fullstack4j sketch <component-or-brief>` to build the screens first, `/fullstack4j new <component-or-feature>` to declare a spec, `/fullstack4j apply <component>` to make the code match it, or `/fullstack4j doc` to write the system document.
+argument-hint: "recover|prepare|sketch|new|apply|doc <component-or-feature>"
 ---
 
 # fullstack4j
@@ -34,17 +34,18 @@ system brief → capability brief → sketch → new → apply → doc
 
 Each step may be skipped: a small feature goes from a sentence straight to `new`.
 
-**An existing application** in layers has code but no briefs. **`recover`** writes them from the code,
-so it joins the flow where a new system starts:
+**An existing application** in layers has code but no briefs, and another stack. **`recover`** writes
+the briefs from the code, and **`prepare`** brings the current fullstack4j stack in next to the old
+code. Then it joins the flow:
 
 ```
-old code → recover → system brief, capability briefs → new → apply → doc
+old code → recover → system brief, capability briefs → prepare → new → apply → doc
 ```
 
 It then moves over one capability at a time, with `new` and `apply` and the old code running next to
 the new. Read [references/migration.md](references/migration.md)
 before the first step: it says how the stack comes in, how the spec is won from the old code, and in
-which small steps the code moves.
+which small steps the code moves. `recover` and `prepare` happen once, in either order.
 
 ## Skills it composes
 
@@ -154,7 +155,35 @@ per capability, and `evidence.md`, which says where each statement comes from. I
 5. **Try the doubtful ones** on the running application, started locally on a throwaway database.
 6. **Write the briefs** in the format of `system-brief` and `capability-brief`, marked as recovered.
 7. **Report the open issues** and offer to go through them. Mission, success measures and scope come
-   from the user, never from the code. Suggest `/fullstack4j new <component>` for the first capability.
+   from the user, never from the code. Suggest `/fullstack4j prepare` if the stack isn't in yet, or
+   else `/fullstack4j new <component>` for the first capability.
+
+### `prepare`: the stack next to the old code
+
+The input is an existing Spring MVC application on Spring Boot. The output is the same application on
+the current fullstack4j stack: its old pages do what they did, Wicket answers next to them, and the
+checks run. No capability moves. Read [references/migration.md](references/migration.md), Step 1,
+first; its steps are the work, this is the frame:
+
+1. **See where it stands**: the build file, the JDK, Spring Boot, the database and who creates its
+   schema, the security configuration, the home page, the tests. Stop and say so when something comes
+   first that is a project of its own: no Spring Boot, `javax.*`, WebFlux. If the fullstack4j BOM is
+   already there, this is an update: compare its version with the current one, and read the notes on
+   moving between them before you raise it.
+2. **Look up the current versions** ([references/setup.md](references/setup.md), The current
+   versions). Never take them from memory, nor from the examples in this skill.
+3. **Show the plan and get it confirmed**: each version, from and to, and what people will notice (a
+   new JDK on the servers, a new address for the old home page). Ask what only the user can decide:
+   Shadwick or Wicket Oat, unless a brief says so, and whether the servers can run the JDK. The
+   database stays the one the application has.
+4. **Run the old tests** and note the result. On a branch, go through the steps of Step 1 one at a
+   time, with the tests after each and a commit for each. When one turns red, fix it before the next,
+   and never by changing what an old test expects.
+5. **Check it as a user**: `./mvnw verify` is green, the old tests have the result they had, and every
+   old page opens in the running application, signed in as each role.
+6. **Report** the versions now in use, what changed for users and servers, and what is left on
+   `NOT_MOVED_YET`. Name the skill of the chosen UI library to install, and suggest
+   `/fullstack4j recover` if there are no briefs, or `/fullstack4j new <component>`.
 
 ### `sketch`: the screens before the logic
 
@@ -378,8 +407,8 @@ Read them when the step calls for them, not all up front.
 - [references/recovery.md](references/recovery.md): writing the briefs of an existing application from
   its code: goals, capabilities, the rules nobody wrote down, and the evidence. Read before `recover`.
 - [references/migration.md](references/migration.md): moving an existing Spring MVC application
-  over, one capability at a time, and what goes wrong on the way. Read before touching such an
-  application.
+  over: the stack first, then one capability at a time, and what goes wrong on the way. Read before
+  `prepare`, and before touching such an application.
 - [references/testing.md](references/testing.md): test recipes (requirement tests, events,
   asynchronous listeners, calls to another BC, pages) and what common failures mean, each
   fullstack4j rule included. Read before writing tests or when `verify` fails.

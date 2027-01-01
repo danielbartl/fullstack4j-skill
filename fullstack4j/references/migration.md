@@ -17,7 +17,8 @@ stop in between.
 
 ## The order of things
 
-1. **The stack**, once: Wicket, Spring Modulith and the checks, next to the untouched old code.
+1. **`/fullstack4j prepare`**, once: the stack. Wicket, Spring Modulith and the checks, next to the
+   untouched old code.
 2. **`/fullstack4j recover`**, once: the briefs, from what the old code does, and the questions it
    raises ([recovery.md](recovery.md)). It changes no code, so it can also come first, to see what
    there is before deciding to move. For one small capability, go straight to 3.
@@ -34,6 +35,9 @@ red, the move must be the only possible reason.
 
 ## Step 1: the stack next to the old code
 
+`/fullstack4j prepare` does this step. The versions come from `setup.md`, The current versions; 25 and
+4.2 below are what the starters 0.8 need, and a later one may ask for more.
+
 Nothing of the old application changes but its pom, its home page's address and one migration.
 
 1. **Run the old tests** and note the result, so you know what was red before.
@@ -43,7 +47,7 @@ Nothing of the old application changes but its pom, its home page's address and 
    a newer version.
 3. **Upgrade the parent to Spring Boot 4.2** by itself, and run them again. From Spring Boot 3, or
    from `javax.*`, that upgrade is a project of its own; do it first, with its own release.
-4. **Add the stack** (`setup.md`, The pom): the BOM, both starters, the persistence add-on for the
+4. **Add the stack** (`setup.md`, The pom, also for Gradle): the BOM, both starters, the persistence add-on for the
    database the application already has, and a UI add-on. Drop the versions of what the BOM manages.
 5. **Let Flyway own the schema** (`layout.md`, The schema), with Spring Modulith's
    `event_publication` as the next migration. If Hibernate created the schema until now
